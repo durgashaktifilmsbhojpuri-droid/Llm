@@ -243,7 +243,12 @@ export const DEFAULT_FALLBACK_TIME_BUDGET_MS = 45_000;
 // reasoning this long it has proven alive, so it commits (headers, status and
 // X-Routed-Via for THIS attempt) and keeps the stream audibly alive; a later
 // failure takes the surface's normal mid-stream error path.
-export const REASONING_HOLD_MAX_MS = 15_000;
+// A short hold keeps that failover window without making interactive clients
+// wait many seconds for their first visible reasoning token: free reasoning
+// models stream thinking within ~0.5s, so 2s proves the attempt is alive while
+// still keeping genuinely dead/silent attempts uncommitted for invisible
+// failover.
+export const REASONING_HOLD_MAX_MS = 2_000;
 // Share of the wall-clock budget an aborted attempt must have been silent for
 // before the hedge abort counts as provider health rather than bad luck. An
 // attempt late in a ladder inherits only the scraps of the budget its

@@ -68,7 +68,7 @@ headerSent = false
    - `undecided` + `!wantsTools` OR `!couldBecomeDialectMarker` OR `heldText > 256` → `passthrough`，刷头部、流式转发
    - `passthrough` → 即时转发（从 delta 剥 tool_calls，末尾补全重发）
    - `dialect` / `json` → 继续缓冲
-9. **空块**（角色/保活/仅推理）：攒在 `preamble` 等刷新。推理持续超过 `REASONING_HOLD_MAX_MS`（15s）时会提前刷出头部，随后实时流式输出，让带空闲看门狗的客户端保持连接（#1642）；此后的失败属于流中错误。
+9. **空块**（角色/保活/仅推理）：攒在 `preamble` 等刷新。推理持续超过 `REASONING_HOLD_MAX_MS`（2s）时会提前刷出头部，随后实时流式输出，让带空闲看门狗的客户端保持连接（#1642）；此后的失败属于流中错误。
 
 **流正常结束：**
 
