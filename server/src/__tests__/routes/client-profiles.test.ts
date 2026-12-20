@@ -413,7 +413,7 @@ describe('client profiles (#411)', () => {
         mockRouteRequest.mockImplementation(() => thinkingRoute('model-of-b'));
         await request(app, 'POST', '/v1/chat/completions', { token: b.key, body: { messages: followUp } });
 
-        const handoff = seenMessages[1].find((m: any) => m.role === 'system' && String(m.content).startsWith('FreeLLMAPI context handoff:'));
+        const handoff = seenMessages[1].find((m: any) => m.role === 'system' && String(m.content).startsWith('OpenLLM context handoff:'));
         expect(handoff).toBeUndefined();
       } finally {
         delete process.env.FREELLMAPI_CONTEXT_HANDOFF;

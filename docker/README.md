@@ -1,6 +1,6 @@
 # Docker Guide
 
-Docker Compose is the recommended way to run FreeLLMAPI for personal use. The container serves the Express API and the built React dashboard from one process on port 3001, with SQLite persisted in a named volume.
+Docker Compose is the recommended way to run OpenLLM for personal use. The container serves the Express API and the built React dashboard from one process on port 3001, with SQLite persisted in a named volume.
 
 ## Prerequisites
 
@@ -25,17 +25,17 @@ docker compose up -d
 
 With this compose file the port is published only on this machine (`127.0.0.1`, the `HOST_BIND` default), so a browser on this machine creates the first dashboard account with no code. With `HOST_BIND=0.0.0.0`, plain `docker run`, or a reverse proxy in front, you need the one-time setup code from the log (`docker compose logs freellmapi`, line `First-run setup code: ...`). Enter it in the **Setup code** field that the sign-up form shows after the first try, or create the account with the `admin` config entry below. A `docker-compose.yml` from before this change does not pass `FREELLMAPI_HOST_BIND`, so it asks for the code until you update it.
 
-Open http://localhost:3001, add provider keys on the **Keys** page, then use the generated `freellmapi-...` key with any OpenAI-compatible client.
+Open http://localhost:3001, add provider keys on the **Keys** page, then use the generated `openllm-...` key with any OpenAI-compatible client.
 
 ## Example API Call
 
 ```bash
 curl http://localhost:3001/v1/chat/completions \
-  -H "Authorization: Bearer freellmapi-your-unified-key" \
+  -H "Authorization: Bearer openllm-your-unified-key" \
   -H "Content-Type: application/json" \
   -d '{
     "model": "auto",
-    "messages": [{"role": "user", "content": "Say hello from FreeLLMAPI."}]
+    "messages": [{"role": "user", "content": "Say hello from OpenLLM."}]
   }'
 ```
 

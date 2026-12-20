@@ -35,6 +35,14 @@ describe('resolveAuth (#411)', () => {
     expect(auth).toEqual({ kind: 'unified', systemPrompt: null });
   });
 
+  it('accepts the legacy prefix as an alias for the same unified key', () => {
+    const unifiedKey = getUnifiedApiKey();
+    expect(unifiedKey.startsWith('openllm-')).toBe(true);
+    const legacyKey = `freellmapi-${unifiedKey.slice('openllm-'.length)}`;
+    expect(resolveAuth(legacyKey)).toEqual({ kind: 'unified', systemPrompt: null });
+    expect(resolveAuth(`freellmapi-${'0'.repeat(48)}`)).toBeNull();
+  });
+
   it('resolves a profile key to its own prompt', () => {
     const key = insertProfile('support-bot', 'You are the support bot.');
     expect(key.startsWith(CLIENT_PROFILE_KEY_PREFIX)).toBe(true);

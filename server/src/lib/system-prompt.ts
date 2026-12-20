@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import type { ChatMessage } from '@freellmapi/shared/types.js';
-import { getDb, getUnifiedApiKey } from '../db/index.js';
+import { getDb, getUnifiedApiKey, UNIFIED_API_KEY_PREFIX, LEGACY_UNIFIED_API_KEY_PREFIX } from '../db/index.js';
 
 // Per-client API keys with server-enforced system prompts (#411). A client
 // profile is a second kind of inference credential: it authenticates ONLY the
@@ -22,6 +22,22 @@ export function timingSafeStringEqual(provided: string, expected: string): boole
   const a = crypto.createHmac('sha256', key).update(provided).digest();
   const b = crypto.createHmac('sha256', key).update(expected).digest();
   return crypto.timingSafeEqual(a, b);
+}
+
+/**
+ * True when the token is the current unified key, or the same key with the
+ * legacy prefix from before the OpenLLM rename. The legacy form is only an
+ * input alias: the stored and displayed key always uses openllm-.
+ */
+export function matchesUnifiedApiKey(token: string | undefined): boolean {
+  if (!token) return false;
+  const expected = getUnifiedApiKey();
+  if (timingSafeStringEqual(token, expected)) return true;
+  if (!expected.startsWith(UNIFIED_API_KEY_PREFIX) || !token.startsWith(LEGACY_UNIFIED_API_KEY_PREFIX)) {
+    return false;
+  }
+  const normalized = `${UNIFIED_API_KEY_PREFIX}${token.slice(LEGACY_UNIFIED_API_KEY_PREFIX.length)}`;
+  return timingSafeStringEqual(normalized, expected);
 }
 
 export function mintClientProfileKey(): string {
@@ -54,7 +70,7 @@ interface ProfileRow {
  * client can't distinguish "disabled" from "deleted".
  */
 /**
- * The 401 text for a rejected inference key. A FreeLLMAPI licence key
+ * The 401 text for a rejected inference key. A OpenLLM licence key
  * (`fla_…`) pasted where the API key belongs is the most common cause, and a
  * bare "Invalid API key" sent people hunting for the wrong problem, so that
  * case names the right key. Only the prefix is checked: the licence key is not
@@ -62,15 +78,15 @@ interface ProfileRow {
  */
 export function invalidApiKeyMessage(token: string | undefined): string {
   if (token?.trim().toLowerCase().startsWith('fla_')) {
-    return 'Invalid API key: this is your FreeLLMAPI licence key (fla_...). It unlocks Premium and is not an API key. '
-      + 'Use the Unified API key from the Keys page (it starts with "freellmapi-"), or click "Connect to FreeLLMAPI" on the Agents page.';
+    return 'Invalid API key: this is your OpenLLM licence key (fla_...). It unlocks Premium and is not an API key. '
+      + 'Use the Unified API key from the Keys page (it starts with "openllm-"), or click "Connect to OpenLLM" on the Agents page.';
   }
   return 'Invalid API key';
 }
 
 export function resolveAuth(token: string | undefined): ResolvedAuth | null {
   if (!token) return null;
-  if (timingSafeStringEqual(token, getUnifiedApiKey())) {
+  if (matchesUnifiedApiKey(token)) {
     return { kind: 'unified', systemPrompt: null };
   }
   if (!token.startsWith(CLIENT_PROFILE_KEY_PREFIX)) return null;

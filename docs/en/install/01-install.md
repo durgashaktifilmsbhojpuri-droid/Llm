@@ -1,6 +1,6 @@
 # Install & deploy
 
-This repository deploys the FreeLLMAPI API server and browser dashboard together.
+This repository deploys the OpenLLM API server and browser dashboard together.
 It does not package native desktop or mobile applications.
 
 ## Docker Compose

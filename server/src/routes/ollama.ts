@@ -6,9 +6,10 @@ import type {
   ChatToolDefinition,
 } from '@freellmapi/shared/types.js';
 import { isLoopbackRequest } from '../lib/loopback.js';
-import { getSetting, getUnifiedApiKey } from '../db/index.js';
+import { getSetting } from '../db/index.js';
 import { buildModelListing } from '../services/model-listing.js';
-import { extractApiToken, timingSafeStringEqual } from './proxy.js';
+import { extractApiToken } from './proxy.js';
+import { matchesUnifiedApiKey } from '../lib/system-prompt.js';
 import { maybeInjectSystemDate } from '../lib/system-date.js';
 import { runInboundChat, type InboundChatResult, type InboundChatWire } from '../lib/inbound-chat.js';
 import { runEmbeddings, embeddingsRetryAfterSec, EmbeddingsError } from '../services/embeddings.js';
@@ -53,7 +54,7 @@ function authorize(req: Request, res: Response): boolean {
     return false;
   }
   const token = extractApiToken(req);
-  if (!token || !timingSafeStringEqual(token, getUnifiedApiKey())) {
+  if (!token || !matchesUnifiedApiKey(token)) {
     res.status(401).json({ error: 'Invalid API key' });
     return false;
   }

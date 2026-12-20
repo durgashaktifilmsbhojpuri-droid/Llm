@@ -58,7 +58,7 @@ describe('revocable URL-token aliases', () => {
       Authorization: `Bearer ${dashboardToken}`,
     });
     expect(minted.status).toBe(201);
-    expect(minted.body.token).toMatch(/^flmurl_/);
+    expect(minted.body.token).toMatch(/^openllm_url_/);
 
     const originalFetch = global.fetch;
     vi.spyOn(global, 'fetch').mockImplementation(async (url, init) => {

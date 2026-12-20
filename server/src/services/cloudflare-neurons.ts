@@ -9,10 +9,10 @@ import { cloudflareAccountId, benchCloudflareAccountId } from './cloudflare-dail
 // the account until midnight UTC. On Workers Paid that 429 never comes:
 // Cloudflare just bills $0.011 per 1,000 neurons over the allowance. An
 // account upgraded for any other reason (more Workers requests, say) turned
-// FreeLLMAPI's "free" Cloudflare route into a paid one with no warning. On
+// OpenLLM's "free" Cloudflare route into a paid one with no warning. On
 // 2026-11-02/03 one bulk-generation run spent ~16.6M neurons (~$183) that way.
 //
-// So FreeLLMAPI meters neurons itself:
+// So OpenLLM meters neurons itself:
 //   - Every Cloudflare call is charged an ESTIMATE in cloudflare_neuron_usage
 //     the moment it is dispatched (startCloudflareCall) and corrected to the
 //     real usage when it completes (settle). A call that aborts, times out or
@@ -199,7 +199,7 @@ function charge(day: string, account: string, modelId: string, delta: {
       settled_calls = settled_calls + excluded.settled_calls,
       input_tokens = input_tokens + excluded.input_tokens,
       output_tokens = output_tokens + excluded.output_tokens,
-      neurons = MAX(0, neurons + excluded.neurons)
+      neurons = CASE WHEN neurons + excluded.neurons < 0 THEN 0 ELSE neurons + excluded.neurons END
   `).run(day, account, modelId, delta.calls ?? 0, delta.settled ?? 0,
     Math.round(delta.input ?? 0), Math.round(delta.output ?? 0), delta.neurons ?? 0);
 }
@@ -272,8 +272,8 @@ export class CloudflareNeuronCapError extends Error {
   constructor(used: number, cap: number, now: number) {
     super(
       `Cloudflare API error 429: daily free allocation of neurons used up for this account `
-      + `(FreeLLMAPI meter: ${Math.round(used)} of ${cap} neurons today, resets 00:00 UTC). `
-      + 'Workers Paid would bill the overage, so FreeLLMAPI stops here; set CLOUDFLARE_DAILY_NEURON_CAP=0 to allow paid usage.',
+      + `(OpenLLM meter: ${Math.round(used)} of ${cap} neurons today, resets 00:00 UTC). `
+      + 'Workers Paid would bill the overage, so OpenLLM stops here; set CLOUDFLARE_DAILY_NEURON_CAP=0 to allow paid usage.',
     );
     this.name = 'CloudflareNeuronCapError';
     this.retryAfterSec = Math.ceil(msUntilUtcMidnight(now) / 1000);

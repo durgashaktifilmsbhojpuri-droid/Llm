@@ -870,7 +870,7 @@ async function queuedImage(platform:'aihorde'|'xkiro',model:string,key:string|nu
   if(!cpuCanRunSharp())throw new MediaError('Image decoder unavailable',502);
   const sharp=(await import('sharp')).default,base=horde?'https://aihorde.net/api/v2/generate/':'https://api.xkiro.com/v1/images/generations';
   const hordeKey=key?.trim();
-  const headers:Record<string,string>=horde?{apikey:hordeKey&&hordeKey!=='no-key'?hordeKey:'0000000000','Client-Agent':'FreeLLMAPI:1:freellmapi.co'}:{Authorization:'Bearer '+key};
+  const headers:Record<string,string>=horde?{apikey:hordeKey&&hordeKey!=='no-key'?hordeKey:'0000000000','Client-Agent':'OpenLLM:1'}:{Authorization:'Bearer '+key};
   // Anonymous workers may quote a wait of 10–15 minutes. Only an explicit
   // Pixel Art request waits that long; automatic failover retains its 2m cap.
   const slowQueue=horde&&pinned&&model==='AIO Pixel Art';

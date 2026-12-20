@@ -1,6 +1,6 @@
-# FreeLLMAPI Wrapped
+# OpenLLM Wrapped
 
-In December, the Analytics page shows a **2026 Wrapped** button. It makes a short story video of the install's year (with 9 slide photos) on the FreeLLMAPI Wrapped service and gives the user a private link on `freellmapi.co/wrapped/<id>`.
+In December, the Analytics page shows a **2026 Wrapped** button. It makes a short story video of the install's year (with 9 slide photos) on the OpenLLM Wrapped service and gives the user a private link on `freellmapi.co/wrapped/<id>`.
 
 ## When the button shows
 

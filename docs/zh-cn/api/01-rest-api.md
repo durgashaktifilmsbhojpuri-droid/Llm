@@ -35,7 +35,7 @@ from openai import OpenAI
 
 client = OpenAI(
     base_url="http://localhost:3001/v1",
-    api_key="freellmapi-your-unified-key",
+    api_key="openllm-your-unified-key",
 )
 
 resp = client.chat.completions.create(
@@ -50,7 +50,7 @@ print("Routed via:", resp.headers.get("x-routed-via"))
 
 ```bash
 curl http://localhost:3001/v1/chat/completions \
-  -H "Authorization: Bearer freellmapi-your-unified-key" \
+  -H "Authorization: Bearer openllm-your-unified-key" \
   -H "Content-Type: application/json" \
   -d '{
     "model": "auto",
@@ -72,7 +72,7 @@ curl http://localhost:3001/v1/chat/completions \
 
 ```bash
 curl http://localhost:3001/v1/chat/completions \
-  -H "Authorization: Bearer freellmapi-your-unified-key" \
+  -H "Authorization: Bearer openllm-your-unified-key" \
   -H "Content-Type: application/json" \
   -d '{
     "model": "auto:fast",
@@ -84,7 +84,7 @@ curl http://localhost:3001/v1/chat/completions \
 
 ```bash
 curl http://localhost:3001/v1/chat/completions \
-  -H "Authorization: Bearer freellmapi-your-unified-key" \
+  -H "Authorization: Bearer openllm-your-unified-key" \
   -H "Content-Type: application/json" \
   -d '{
     "model": "auto:coding",
@@ -108,7 +108,7 @@ curl http://localhost:3001/v1/chat/completions \
 
 ```bash
 curl "http://localhost:3001/v1/models?execution_status=ready" \
-  -H "Authorization: Bearer freellmapi-your-unified-key"
+  -H "Authorization: Bearer openllm-your-unified-key"
 ```
 
 ### 默认只列出可用的模型
@@ -207,7 +207,7 @@ print(resp.choices[0].message.content)
 **自定义决策端点（#1777、#2148）。** 决策也可以指向你自己的服务器：在仪表盘里打开 **密钥 → 添加密钥 → 自定义端点**，选择 **决策** 并设置 **格式**；或者用 `POST /api/media/custom` 注册，设置 `modality: "decision"`，并提供服务器的 `baseUrl`、一个 `model` id、可选的 `apiKey`，以及 `decisionFormat`：
 
 - `"decide"`（默认值，也是 #2148 之前添加的所有端点使用的格式）：`POST {base_url}/decide`，请求正文为 `{ model, prompt, choices, context }`，每个问题调用一次，应答为 `{ decision, confidence?, reasoning? }`。
-- `"systemone"`：`POST {base_url}/systemone`，请求正文为 `{ model, state, questions }`，所有问题一次调用完成，应答为 `{ model?, answers, usage? }`，与本端点返回的形态相同。llama.cpp server、Ollama（0.35.0 及以上）和 LM Studio 的决策模型使用这种格式，串接另一个 FreeLLMAPI 也用它。LM Studio 的 base URL 是 `http://localhost:1234/v1`。
+- `"systemone"`：`POST {base_url}/systemone`，请求正文为 `{ model, state, questions }`，所有问题一次调用完成，应答为 `{ model?, answers, usage? }`，与本端点返回的形态相同。llama.cpp server、Ollama（0.35.0 及以上）和 LM Studio 的决策模型使用这种格式，串接另一个 OpenLLM 也用它。LM Studio 的 base URL 是 `http://localhost:1234/v1`。
 
 只有能按所选格式解析为决策的回复才算数。HTTP 200 但内容是别的东西时（LM Studio 对它不提供的路由也会返回 200 和一个错误正文），会转移到下一个决策模型，错误信息会提示检查 base URL 或切换格式。密钥检查发送的是同样的单问题决策：只提供决策的端点会显示为失败，并附上这条信息；同时提供聊天模型的端点保持原有状态，这条信息显示在密钥下方。提交的表单如果没有 `decisionFormat`，已登记过的模型会保留已存储的格式。`/decide` 的细节见 [无密钥决策与类型化抽取](../../decision-extraction.md)。
 
@@ -223,7 +223,7 @@ Gemini 系列 SDK 和 Gemini CLI 可以使用原生的 `/v1beta` 接口：
 
 ```bash
 curl "http://localhost:3001/v1beta/models/gemini-2.5-flash:generateContent" \
-  -H "x-goog-api-key: freellmapi-your-unified-key" \
+  -H "x-goog-api-key: openllm-your-unified-key" \
   -H "Content-Type: application/json" \
   -d '{"contents":[{"role":"user","parts":[{"text":"hello"}]}]}'
 ```
@@ -289,7 +289,7 @@ print(resp.choices[0].message.content)
 
 ```bash
 curl http://localhost:3001/v1/images/generations \
-  -H "Authorization: Bearer freellmapi-your-unified-key" \
+  -H "Authorization: Bearer openllm-your-unified-key" \
   -H "Content-Type: application/json" \
   -d '{"prompt":"make the sky orange","image":"https://example.com/photo.png","response_format":"b64_json"}'
 ```
@@ -313,7 +313,7 @@ HuggingFace 的模型经由 **fal 队列**（`router.huggingface.co/fal-ai/…`�
 
 ```bash
 curl http://localhost:3001/v1/videos/generations \
-  -H "Authorization: Bearer freellmapi-your-unified-key" \
+  -H "Authorization: Bearer openllm-your-unified-key" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto","prompt":"a sunrise over a quiet lake","duration":6}' \
   --output video.mp4
@@ -368,7 +368,7 @@ print(len(resp.data), "vectors of", len(resp.data[0].embedding), "dims")
 
 ```bash
 curl http://localhost:3001/v1/embeddings \
-  -H "Authorization: Bearer freellmapi-your-unified-key" \
+  -H "Authorization: Bearer openllm-your-unified-key" \
   -H "Content-Type: application/json" \
   -d '{"model": "auto", "input": "hello world"}'
 ```
@@ -392,11 +392,11 @@ curl http://localhost:3001/v1/embeddings \
 
 ## Anthropic 与 Claude 客户端
 
-FreeLLMAPI 同样会讲 Anthropic 的 Messages API，所以任何为 Claude 写的东西，包括 **Claude Code** 和官方 Anthropic SDK，都能跑在你的免费池上。把客户端指向你服务器的 **根地址**（Anthropic 客户端会自己拼上 `/v1/messages`），用统一密钥认证即可。`x-api-key` 和 `Authorization: Bearer` 两种方式都接受。
+OpenLLM 同样会讲 Anthropic 的 Messages API，所以任何为 Claude 写的东西，包括 **Claude Code** 和官方 Anthropic SDK，都能跑在你的免费池上。把客户端指向你服务器的 **根地址**（Anthropic 客户端会自己拼上 `/v1/messages`），用统一密钥认证即可。`x-api-key` 和 `Authorization: Bearer` 两种方式都接受。
 
 ```bash
 curl http://localhost:3001/v1/messages \
-  -H "x-api-key: freellmapi-your-unified-key" \
+  -H "x-api-key: openllm-your-unified-key" \
   -H "anthropic-version: 2023-06-01" \
   -H "Content-Type: application/json" \
   -d '{
@@ -412,13 +412,13 @@ Claude 的模型名在 **密钥 → Anthropic** 标签页里映射到你的免�
 
 > **Claude 的模型名只是标签。** Claude Code 会显示 “Opus”、“Sonnet” 这样的名字，响应里也会带上客户端请求的 `claude-*` 名称。在默认设置下，回答来自你免费池里的模型，而不是 Anthropic 的 Claude 模型。只有当你添加了提供真实 Claude 模型的提供方，并在 **密钥 → Anthropic** 标签页把某个系列固定到它时，才会用到真实的 Claude 模型。想知道是哪个模型回答的，可以查看 `X-Routed-Via` 响应头，或者查看仪表盘 **分析** 页面里的 **最近调用**。
 
-**Claude Code 自动模式（#1589、#2011）。** 在自动模式下，Claude Code 会请服务器审查工具调用：它发送一个 `safeguards` 请求字段（类型为 `dangerous_tool_use`）和一个 `anthropic-beta` 值，并从回复中读取 `safeguard_results`。这项审查由 Anthropic 的服务器执行。FreeLLMAPI 路由到的是非 Anthropic 模型，所以这里无法执行审查，FreeLLMAPI 也不会编造审查结论。
+**Claude Code 自动模式（#1589、#2011）。** 在自动模式下，Claude Code 会请服务器审查工具调用：它发送一个 `safeguards` 请求字段（类型为 `dangerous_tool_use`）和一个 `anthropic-beta` 值，并从回复中读取 `safeguard_results`。这项审查由 Anthropic 的服务器执行。OpenLLM 路由到的是非 Anthropic 模型，所以这里无法执行审查，OpenLLM 也不会编造审查结论。
 
 网关的做法：
 
 - 接受 `safeguards` 和 `anthropic-beta`，但不把它们转发给兼容 OpenAI 的上游（上游会拒绝未知字段）。
 - 提供方返回了自己的 `safeguard_results` 时，原样传回：JSON 回复中放在顶层，流式回复中放在 `message_delta.delta` 里。
-- Claude Code 请求了审查而没有提供方作答时，回复会带上协议中明确表示「此处不支持」的状态 `[{"type":"dangerous_tool_use","status":{"type":"unsupported"}}]`。这不是审查结论。之后 Claude Code 会用它自己的分类器请求来检查操作，这些请求同样经过 FreeLLMAPI 发往你的免费池。
+- Claude Code 请求了审查而没有提供方作答时，回复会带上协议中明确表示「此处不支持」的状态 `[{"type":"dangerous_tool_use","status":{"type":"unsupported"}}]`。这不是审查结论。之后 Claude Code 会用它自己的分类器请求来检查操作，这些请求同样经过 OpenLLM 发往你的免费池。
 
 这种情况下 Claude Code 仍会显示 "isn't eligible" 提示，并说明以后的版本会移除这个回退。要让自动模式在无人值守时继续工作，请在启动 Claude Code 时使用 Anthropic 为无法执行服务端审查的网关提供的文档化设置：
 
@@ -432,14 +432,14 @@ export CLAUDE_CODE_AUTO_MODE_SERVER=0
 $env:CLAUDE_CODE_AUTO_MODE_SERVER = "0"
 ```
 
-`freellmapi setup-claude` 会把它写进生成的 `settings.json`；`freellmapi launch` 也会设置它，除非你的 shell 已经设置过。设置之后，Claude Code 不再询问服务器，不再显示该提示，而是用自己的分类器请求检查每一个操作。自动模式的安全检查和权限依然开启。这些分类器请求发往 FreeLLMAPI，消耗的是你免费提供方的额度，不会发给 Anthropic。Anthropic 在文档中说明这个变量是临时的（[auto mode classifier billing](https://code.claude.com/docs/en/auto-mode-classifier-billing#make-the-session-eligible)）。
+`freellmapi setup-claude` 会把它写进生成的 `settings.json`；`freellmapi launch` 也会设置它，除非你的 shell 已经设置过。设置之后，Claude Code 不再询问服务器，不再显示该提示，而是用自己的分类器请求检查每一个操作。自动模式的安全检查和权限依然开启。这些分类器请求发往 OpenLLM，消耗的是你免费提供方的额度，不会发给 Anthropic。Anthropic 在文档中说明这个变量是临时的（[auto mode classifier billing](https://code.claude.com/docs/en/auto-mode-classifier-billing#make-the-session-eligible)）。
 
 **Claude Code** —— 把它指向你的服务器再启动：
 
 *在 macOS / Linux 上（Bash）：*
 ```bash
 export ANTHROPIC_BASE_URL=http://localhost:3001
-export ANTHROPIC_AUTH_TOKEN=freellmapi-your-unified-key   # 不是 ANTHROPIC_API_KEY
+export ANTHROPIC_AUTH_TOKEN=openllm-your-unified-key   # 不是 ANTHROPIC_API_KEY
 export CLAUDE_CODE_AUTO_MODE_SERVER=0   # 自动模式：见上文说明
 claude
 ```
@@ -447,7 +447,7 @@ claude
 *在 Windows 上（PowerShell）：*
 ```powershell
 $env:ANTHROPIC_BASE_URL="http://localhost:3001"
-$env:ANTHROPIC_AUTH_TOKEN="freellmapi-your-unified-key"
+$env:ANTHROPIC_AUTH_TOKEN="openllm-your-unified-key"
 $env:CLAUDE_CODE_AUTO_MODE_SERVER="0"
 claude
 ```

@@ -135,7 +135,7 @@ One row per attempt:
 | `Bearer <token>` | `Bearer [redacted]` |
 | `x-api-key: <key>` | `x-api-key: [redacted-key]` |
 | `x-goog-api-key: <key>` | `x-goog-api-key: [redacted-key]` |
-| Known provider key prefixes (`sk-`, `gsk_`, `AIza…`, `hf_`, `freellmapi-`, …) | `[redacted-key]` |
+| Known provider key prefixes (`sk-`, `gsk_`, `AIza…`, `hf_`, `openllm-`, …) | `[redacted-key]` |
 | `api_key=`, `token=`, `secret=`, `password=`, `encryption_key=`, … in query strings, env dumps and JSON bodies | `<name>=[redacted-key]` |
 | JWTs, dotted composite keys, 32+ character alphanumeric runs | `[redacted-token]` |
 

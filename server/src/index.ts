@@ -1,6 +1,6 @@
 import './env.js';
 import { createApp } from './app.js';
-import { initDb, getDb } from './db/index.js';
+import { initDb, getDb, isPostgresConfigured } from './db/index.js';
 import { startHealthChecker, checkAllKeys } from './services/health.js';
 import { restoreProxySettings, flushProxyCache } from './lib/proxy.js';
 import { startWakeDetect } from './lib/wake-detect.js';
@@ -41,10 +41,14 @@ async function main() {
 
   const scheduler = new NodeScheduler();
 
-  if (config.dbPath) {
-    await restoreDbBackupIfNeeded(config.dbPath);
-  } else {
-    await restoreDbBackupIfNeeded();
+  // The file-copy backup pump only applies to a SQLite database file. With
+  // PostgreSQL, Render's managed database handles persistence and backups.
+  if (!isPostgresConfigured()) {
+    if (config.dbPath) {
+      await restoreDbBackupIfNeeded(config.dbPath);
+    } else {
+      await restoreDbBackupIfNeeded();
+    }
   }
   initDb(config.dbPath ?? undefined);
   applyDeclarativeConfigFromEnv();
@@ -87,7 +91,9 @@ async function main() {
     startCatalogSync(scheduler);
     startCooldownProbe(scheduler);
     startModelProbe(scheduler);
-    startDbBackupPump(getDb(), scheduler, config.dbPath ?? undefined);
+    if (!isPostgresConfigured()) {
+      startDbBackupPump(getDb(), scheduler, config.dbPath ?? undefined);
+    }
     startBackupScheduler(scheduler);
     startCustomModelSync(getDb(), scheduler);
     startBuiltinModelDiscovery(getDb(), scheduler);

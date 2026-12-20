@@ -6,6 +6,10 @@ export interface DbStatement {
 
 export interface Db {
   prepare(sql: string): DbStatement;
+  /** Backing engine. Absent on older/custom factories means SQLite. */
+  readonly dialect?: 'sqlite' | 'postgres';
+  /** Re-sync identity sequences after schema changes (PostgreSQL only). */
+  syncSequences?(): void;
   exec(sql: string): void;
   // Mirrors better-sqlite3's pattern: transaction() wraps fn and returns a
   // callable with the same signature. The F extends constraint covers both

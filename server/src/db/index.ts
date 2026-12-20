@@ -8,9 +8,25 @@ import { applyModelPricing } from './model-pricing.js';
 import { initEncryptionKey, isEncryptionKeyInitialized, probeStoredSecrets } from '../lib/crypto.js';
 import { restrictAllToOwner, restrictDirToOwner } from '../lib/file-permissions.js';
 import { nodeSqliteFactory } from './node-sqlite.js';
+import { createPostgresDb, describePostgresTarget } from './pg-adapter.js';
 import type { Db, DbFactory } from './types.js';
 
 export type { Db, DbFactory } from './types.js';
+
+/** PostgreSQL connection string from the environment, if configured. */
+export function getPostgresUrl(): string | null {
+  const raw = (process.env.DATABASE_URL ?? process.env.POSTGRES_URL ?? '').trim();
+  return raw.length > 0 ? raw : null;
+}
+
+/** Whether this process stores its data in PostgreSQL instead of SQLite. */
+export function isPostgresConfigured(): boolean {
+  return getPostgresUrl() !== null && !process.env.FREEAPI_DB_PATH?.trim();
+}
+
+export function isPostgresDb(database: Db | undefined): boolean {
+  return database?.dialect === 'postgres';
+}
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DB_PATH = path.resolve(__dirname, '../../data/freeapi.db');
@@ -73,6 +89,16 @@ export function connectDb(
     factory?: DbFactory;
   },
 ): Db {
+  // DATABASE_URL (or POSTGRES_URL) switches storage to PostgreSQL. An explicit
+  // dbPath (for example ':memory:' in tests/scripts) or FREEAPI_DB_PATH keeps
+  // SQLite, so local and existing SQLite installs do not change behaviour.
+  const postgresUrl = dbPath === undefined && !opts?.factory && isPostgresConfigured() ? getPostgresUrl() : null;
+  if (postgresUrl) {
+    db = createPostgresDb(postgresUrl);
+    console.log(`Database initialized on PostgreSQL (${describePostgresTarget(postgresUrl)})`);
+    return db;
+  }
+
   const resolvedPath = dbPath ?? getDefaultDbPath();
   const isMemory = resolvedPath === ':memory:';
   const ensureDir = opts?.ensureDir ?? true;
@@ -230,8 +256,11 @@ export function initDb(
   // are switched on by default for new installs only).
   const freshDatabase = !db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='migrations'").get();
 
-  if (process.env.NODE_ENV !== 'development') {
+  if (process.env.NODE_ENV !== 'development' || db.dialect === 'postgres') {
+    // PostgreSQL always initialises its schema automatically (hosted deploys
+    // may not set NODE_ENV=production; local PG dev also wants a ready DB).
     runMigrationsSync(db, 'up');
+    db.syncSequences?.();
   } else {
     // In dev, verify the DB has been initialised. If not, give a clear error.
     const ready = db.prepare(
@@ -286,6 +315,11 @@ export function isKeyStoreDecryptable(): boolean | null {
   return keyStoreDecryptable;
 }
 
+export const UNIFIED_API_KEY_PREFIX = 'openllm-';
+// Accepted as an alias for the same stored key so existing clients keep
+// working after the prefix migration.
+export const LEGACY_UNIFIED_API_KEY_PREFIX = 'freellmapi-';
+
 export function getUnifiedApiKey(): string {
   const db = getDb();
   const row = db.prepare("SELECT value FROM settings WHERE key = 'unified_api_key'").get() as { value: string };
@@ -294,7 +328,7 @@ export function getUnifiedApiKey(): string {
 
 export function regenerateUnifiedKey(): string {
   const db = getDb();
-  const key = `freellmapi-${crypto.randomBytes(24).toString('hex')}`;
+  const key = `${UNIFIED_API_KEY_PREFIX}${crypto.randomBytes(24).toString('hex')}`;
   db.prepare("UPDATE settings SET value = ? WHERE key = 'unified_api_key'").run(key);
   return key;
 }

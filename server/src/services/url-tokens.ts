@@ -1,6 +1,6 @@
 import crypto from 'crypto';
-import { getDb, getUnifiedApiKey } from '../db/index.js';
-import { timingSafeStringEqual } from '../routes/proxy.js';
+import { getDb } from '../db/index.js';
+import { matchesUnifiedApiKey } from '../lib/system-prompt.js';
 
 function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
@@ -39,7 +39,7 @@ export function listUrlTokens(): UrlTokenRow[] {
 }
 
 export function mintUrlToken(label: string): UrlTokenRow & { token: string } {
-  const token = `flmurl_${crypto.randomBytes(24).toString('base64url')}`;
+  const token = `openllm_url_${crypto.randomBytes(24).toString('base64url')}`;
   const prefix = `${token.slice(0, 12)}…`;
   const result = getDb().prepare(`
     INSERT INTO url_tokens (token_hash, label, token_prefix)
@@ -57,7 +57,7 @@ export function revokeUrlToken(id: number): boolean {
 }
 
 export function validateUrlToken(token: string): boolean {
-  if (!token || timingSafeStringEqual(token, getUnifiedApiKey())) {
+  if (!token || matchesUnifiedApiKey(token)) {
     if (token) {
       console.warn('[URL tokens] Rejected a raw unified API key in a tokenized URL');
     }

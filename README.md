@@ -1,10 +1,10 @@
-# FreeLLMAPI — Web Dashboard & API Server
+# OpenLLM — Web Dashboard & API Server
 
-This repository contains the FreeLLMAPI backend, browser-based React dashboard,
+This repository contains the OpenLLM backend, browser-based React dashboard,
 CLI, and Docker deployment files. It intentionally does **not** include the
 native desktop application or mobile app packages.
 
-FreeLLMAPI provides an OpenAI-compatible API at `/v1`, an administration
+OpenLLM provides an OpenAI-compatible API at `/v1`, an administration
 dashboard, provider routing and failover, and encrypted provider-key storage.
 The dashboard and API are served together by the production server.
 

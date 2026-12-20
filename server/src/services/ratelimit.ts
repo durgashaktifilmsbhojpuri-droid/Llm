@@ -75,7 +75,7 @@ function dailyWindowMs(platform: string, now: number): number {
  *  Gemini model as spent for hours after Google had reset (#2166). */
 export function dailyWindowSql(now: number): { sql: string; params: number[] } {
   return {
-    sql: "created_at_ms > CASE WHEN platform = 'google' THEN ? ELSE ? END",
+    sql: "created_at_ms > CASE WHEN platform = 'google' THEN CAST(? AS BIGINT) ELSE CAST(? AS BIGINT) END",
     params: [now - dailyWindowMs('google', now), now - DAY],
   };
 }

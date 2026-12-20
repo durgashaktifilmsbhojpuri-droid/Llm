@@ -1,4 +1,4 @@
-# FreeLLMAPI documentation
+# OpenLLM documentation
 
 Pick a language:
 

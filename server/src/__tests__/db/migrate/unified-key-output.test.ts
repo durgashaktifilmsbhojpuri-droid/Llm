@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { up as runLegacyBaseline } from '../../../db/migrations/20260101_000000_legacy_baseline.js';
+import { up as migrateKeyPrefix, down as revertKeyPrefix } from '../../../db/migrations/20261219_000001_openllm_key_prefix.js';
 
 const ORIGINAL_NODE_ENV = process.env.NODE_ENV;
 const ORIGINAL_CI = process.env.CI;
@@ -91,6 +92,29 @@ describe('legacy baseline unified API key output', () => {
     const key = runBaselineAndReadKey();
 
     expect(output.join('')).toContain(`Your unified API key: ${key}`);
+  });
+
+  it('generates keys with the openllm- prefix', () => {
+    expect(runBaselineAndReadKey()).toMatch(/^openllm-[0-9a-f]{48}$/);
+  });
+
+  it('migrates a stored legacy key to openllm- and back on down', () => {
+    const db = new Database(':memory:');
+    try {
+      db.exec('CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)');
+      const suffix = 'a'.repeat(48);
+      db.prepare('INSERT INTO settings (key, value) VALUES (?, ?)').run('unified_api_key', `freellmapi-${suffix}`);
+
+      migrateKeyPrefix(db);
+      expect((db.prepare("SELECT value FROM settings WHERE key = 'unified_api_key'").get() as { value: string }).value)
+        .toBe(`openllm-${suffix}`);
+
+      revertKeyPrefix(db);
+      expect((db.prepare("SELECT value FROM settings WHERE key = 'unified_api_key'").get() as { value: string }).value)
+        .toBe(`freellmapi-${suffix}`);
+    } finally {
+      db.close();
+    }
   });
 });
 

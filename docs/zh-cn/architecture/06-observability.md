@@ -130,7 +130,7 @@ providerLog(level, message, { provider, model, event, requestId })
 | `Bearer <token>` | `Bearer [redacted]` |
 | `x-api-key: <key>` | `x-api-key: [redacted-key]` |
 | `x-goog-api-key: <key>` | `x-goog-api-key: [redacted-key]` |
-| 已知提供方密钥前缀（`sk-`、`gsk_`、`AIza…`、`hf_`、`freellmapi-`、…） | `[redacted-key]` |
+| 已知提供方密钥前缀（`sk-`、`gsk_`、`AIza…`、`hf_`、`openllm-`、…） | `[redacted-key]` |
 | 查询串、环境变量输出和 JSON 正文中的 `api_key=`、`token=`、`secret=`、`password=`、`encryption_key=`、… | `<name>=[redacted-key]` |
 | JWT、带点的组合密钥、32+ 字符的字母数字串 | `[redacted-token]` |
 

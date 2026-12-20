@@ -328,7 +328,7 @@ describe('Model unification (group the same model across providers)', () => {
     expect(fallbackBody.messages.some((message: any) =>
       message.role === 'user' && message.content.startsWith('[compressed older turn]'))).toBe(true);
     expect(fallbackBody.messages.some((message: any) =>
-      message.role === 'system' && message.content.startsWith('FreeLLMAPI context handoff:'))).toBe(true);
+      message.role === 'system' && message.content.startsWith('OpenLLM context handoff:'))).toBe(true);
   });
 
   it('restores remembered reasoning after compression ages the session opener', async () => {

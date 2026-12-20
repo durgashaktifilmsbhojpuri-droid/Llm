@@ -13,7 +13,7 @@ import { mintDashboardToken } from '../helpers/auth.js';
 // Custom decision endpoints in the System One format (#2148), against a fake
 // upstream on a real localhost port.
 //
-// The System One shape here is the one FreeLLMAPI serves on /v1/systemone
+// The System One shape here is the one OpenLLM serves on /v1/systemone
 // (routes/proxy.ts): { model, state, questions: { id: { type, instructions,
 // criteria } } } in, { model, answers: { id: typed answer }, usage } out. The
 // answer shapes match the llama.cpp server README and Ollama's API docs.

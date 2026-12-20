@@ -2,7 +2,7 @@
 
 # 安全与密钥处理
 
-FreeLLMAPI 如何保护你存进来的提供方 API 密钥，以及让这层保护真正生效的 `ENCRYPTION_KEY` 是如何生成、存储和迁移的。
+OpenLLM 如何保护你存进来的提供方 API 密钥，以及让这层保护真正生效的 `ENCRYPTION_KEY` 是如何生成、存储和迁移的。
 
 来源：[`.env.example`](../../../.env.example)（密钥生命周期注释）、[`server/src/lib/crypto.ts`](../../../server/src/lib/crypto.ts) 与 [`server/src/db/index.ts`](../../../server/src/db/index.ts)。
 
@@ -64,7 +64,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 
 ## 数据目录加固（WAL 边车文件）
 
-SQLite 在第一次写入时创建 `-wal` 和 `-shm` 边车文件，并在最后一次干净关闭时删除它们——所以启动那一刻那里可能什么都没有、无从 chmod，这些文件的保护只能来自它们所在的目录。因此 FreeLLMAPI 在打开连接之前就把存放数据库的目录限制为仅属主账户可见（Windows 上 ACL 是继承的，所以先加固目录意味着数据库文件一出生就受到保护，而不是带着父目录给的 ACL 度过最初一段时间）。
+SQLite 在第一次写入时创建 `-wal` 和 `-shm` 边车文件，并在最后一次干净关闭时删除它们——所以启动那一刻那里可能什么都没有、无从 chmod，这些文件的保护只能来自它们所在的目录。因此 OpenLLM 在打开连接之前就把存放数据库的目录限制为仅属主账户可见（Windows 上 ACL 是继承的，所以先加固目录意味着数据库文件一出生就受到保护，而不是带着父目录给的 ACL 度过最初一段时间）。
 
 由于锁死一个不属于我们的目录会比它防住的泄漏更糟（把数据库指到 `/tmp/freeapi.db` 绝不能 chmod `0700` 整个 `/tmp`），加固按照「构造上即属主」的原则执行：
 

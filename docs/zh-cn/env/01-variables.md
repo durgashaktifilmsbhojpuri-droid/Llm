@@ -2,7 +2,7 @@
 
 # 环境变量参考
 
-FreeLLMAPI 从 `.env` 读取的全部变量，按主题分组。默认值和说明仅依据 [`.env.example`](../../../.env.example) 中的注释与取值推导而来。在 `.env.example` 中以注释形式出现的变量是可选的；此处列出的是它们文档记载的默认值。
+OpenLLM 从 `.env` 读取的全部变量，按主题分组。默认值和说明仅依据 [`.env.example`](../../../.env.example) 中的注释与取值推导而来。在 `.env.example` 中以注释形式出现的变量是可选的；此处列出的是它们文档记载的默认值。
 
 - [服务器与绑定](#服务器与绑定)
 - [出站代理（本地目的地）](#出站代理本地目的地)
@@ -40,7 +40,7 @@ FreeLLMAPI 从 `.env` 读取的全部变量，按主题分组。默认值和说�
 | --- | --- | --- |
 | `ENCRYPTION_KEY` | 占位值；生产环境必填，非生产环境使用自动生成的密钥文件 | 用于 API 密钥存储的服务器加密密钥。生成方式：`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`。优先级：先看这个环境变量，再看 SQLite 数据库旁边的 `.encryption-key` 文件（不在数据库里面，权限 0600），再看旧 settings 表里的遗留密钥（首次启动时迁移到文件），最后才新生成一把密钥。参见 [02-security-and-keys.md](02-security-and-keys.md)。 |
 | `FREEAPI_BLOCK_PRIVATE_PROVIDER_URLS` | 未设置——自定义提供方仍然允许 localhost 和私有局域网地址 | 自定义提供方的 URL 策略。云元数据和链路本地地址（`169.254.169.254`、`metadata.google.internal`、`fe80::/10` 等）作为自定义提供方 base URL 时一律被阻止。设为 `true` 可以连环回地址和 RFC1918/ULA 私有网段一起阻止——把服务放在 VPS 或任何别人能访问到仪表盘的地方时建议开启。在仪表盘中设置的代理和 Fetch Relay URL（全局和单个密钥）也适用同样的规则；通过环境变量设置的代理不受检查。 |
-| `FREEAPI_DB_DIR_HARDENING` | 在安全的前提下自动启用 | 是否把存放数据库的目录限制为本账户可见，这样 SQLite 的 `-wal`/`-shm` 边车文件也能得到保护（它们在第一次写入时才创建，任何启动期的权限检查都来不及顾及）。对默认的 `server/data` 目录以及 FreeLLMAPI 自行创建的目录会自动执行；`FREEAPI_DB_PATH` 指向某个已存在的目录时会跳过，因为那里可能是共享位置。设为 `1` 强制启用，设为 `0` 彻底关闭。 |
+| `FREEAPI_DB_DIR_HARDENING` | 在安全的前提下自动启用 | 是否把存放数据库的目录限制为本账户可见，这样 SQLite 的 `-wal`/`-shm` 边车文件也能得到保护（它们在第一次写入时才创建，任何启动期的权限检查都来不及顾及）。对默认的 `server/data` 目录以及 OpenLLM 自行创建的目录会自动执行；`FREEAPI_DB_PATH` 指向某个已存在的目录时会跳过，因为那里可能是共享位置。设为 `1` 强制启用，设为 `0` 彻底关闭。 |
 
 首次运行说明：来自环回连接（`127.0.0.0/8` 或 `::1`）时，可以无需额外步骤地创建第一个仪表盘账户；在 Docker 中，端口只发布在环回地址上时（见下方 `FREELLMAPI_HOST_BIND`），宿主机上的浏览器也可以。其他所有请求（包括 Docker 发布在 `0.0.0.0` 或局域网地址时的任何浏览器）还需要一个一次性的启动代码，它会在尚无账户时的启动阶段打印到服务器日志中。见 [02-security-and-keys.md](02-security-and-keys.md#首次运行的启动代码)。
 
@@ -61,7 +61,7 @@ FreeLLMAPI 从 `.env` 读取的全部变量，按主题分组。默认值和说�
 | `PROVIDER_STREAM_STALL_TIMEOUT_MS` | `90000` | 流中途的停滞超时，单位毫秒。如果一条 SSE 流在首字节已到达之后持续这么久没有任何字节，网关就放弃：若尚无输出到达客户端，则故障转移到下一个候选；若已有输出，则以一个错误帧结束流。到「第一个」字节为止的时间由 `PROVIDER_TIMEOUT_<PLATFORM>` 管（两者取较大者）。在免费额度上排长队的提供方可能在流中途停顿超过 90 秒——如果流式响应总是提前中断，就调高这个值。`0` 彻底关闭停滞看门狗。 |
 | `PROVIDER_STREAM_STALL_TIMEOUT_<PLATFORM>` | 先回落到上面的全局值，再到内置的 `90000` | 按提供方的变体（平台名大写）。优先级：按平台 > 全局 > 内置 90 秒默认。示例：`PROVIDER_STREAM_STALL_TIMEOUT_OLLAMA=240000` 允许 Ollama Cloud 在流中途停顿 4 分钟，而其他地方的看门狗不受影响。 |
 | `PROVIDER_DAILY_REQUEST_CAP_<PLATFORM>` | 各提供方内置的默认值 | 按提供方的每日请求上限（平台名大写）。覆盖该提供方的内置默认值；设为 `0` 关闭上限。示例：`PROVIDER_DAILY_REQUEST_CAP_OPENROUTER=50`。 |
-| `CLOUDFLARE_DAILY_NEURON_CAP` | `9000` | 每个 Cloudflare 账户每天的 Workers AI neuron 上限，由 FreeLLMAPI 在派发时计量（先估算，再按实际用量）。即使在 Workers Paid 套餐上（Cloudflare 在那里会直接计费而不是拒绝），也能把用量控制在每天 10,000 的免费额度之内。`0` 关闭该上限。 |
+| `CLOUDFLARE_DAILY_NEURON_CAP` | `9000` | 每个 Cloudflare 账户每天的 Workers AI neuron 上限，由 OpenLLM 在派发时计量（先估算，再按实际用量）。即使在 Workers Paid 套餐上（Cloudflare 在那里会直接计费而不是拒绝），也能把用量控制在每天 10,000 的免费额度之内。`0` 关闭该上限。 |
 | `CLOUDFLARE_NEURON_ANALYTICS` | `1` | 另外每 5 分钟拉取一次 Cloudflare 自己统计的该账户 neuron 用量（GraphQL analytics；令牌需要 Account Analytics: Read 权限），取两者中较大的那个。`0` 关闭。 |
 | `STREAM_KEEPALIVE_MS` | 关闭（`0`） | 可选开启的流式推理首内容前保活间隔（毫秒）（#1642，#2217）。推理模型在吐出第一个词元前可能静默 15 秒以上；如果你的客户端或本地 HTTP 代理设有较短的响应头超时或空闲看门狗（例如 15 秒），建议设为 `STREAM_KEEPALIVE_MS=10000`。开启后，等待首个真实内容期间到达间隔时会刷出 HTTP 200 响应头：SSE 接口发送无内容保活帧（OpenAI、Responses、Gemini SSE 发 `: keepalive` 注释，`/v1/messages` 发原生 `ping` 事件）；非 SSE 格式（Ollama NDJSON、Gemini JSON 数组）仅刷出一次响应头，不写入任何正文保活字节。首个真实内容提交后定时器立即停止，因此快速流在整个生命周期内与关闭时完全逐字节一致；在真实内容开始前仍可在同一条打开的流上自动故障转移。开启后对首个间隔内无内容的请求的权衡：提前刷出 HTTP 200 响应头后，若最终失败将以 HTTP 200 携带符合协议的流内错误返回，客户端无法拿到非 200 状态码和 `Retry-After` 响应头（SDK 基于 429/5xx 的自动重试不会触发，但支持该结构的错误体中仍保留 `retryAtMs`），且无法事后补充 `X-Routed-Via` / `X-Fallback-*` 响应头（流式分块中仍包含实际模型名）。若前置路由（例如 LiteLLM）依赖非 200 HTTP 状态码，请保持未设置或设为 `0`。下限 1000 毫秒。每次请求读取，改完即生效。 |
 | `LLMTR_VALIDATION_MIN_GAP_MS` | `2000` | 两次 LLMTR 密钥校验探测开始之间至少间隔的毫秒数（issue #1369）。探测本来就是逐个串行发出的，同一密钥的并发检查也共用一次请求；这个值为其余探测拉开间距，使一串相同的探测绝不会紧接着离开网关。这是我们自己流量的下限，不是 LLMTR 公布的限制——他们的文档对该端点没有给出任何限制——之所以这样设，是因为同一 IP 短时间内反复发出相同的「不存在的模型」POST，正是他们的安全系统识别为自动化的模式，被标记的账号会被停用。它覆盖所有调用方：5 分钟健康巡检、仪表盘的「检查全部」、唤醒后的重新探测、冷却探测任务，以及 401 触发的重新校验。如果账号仍被标记，请调高该值；`0` 关闭节流。聊天与流式流量从不节流。启动时读取。 |
@@ -79,7 +79,7 @@ FreeLLMAPI 从 `.env` 读取的全部变量，按主题分组。默认值和说�
 | `HEALTH_TRANSPORT_PARK_AFTER` | `0`（关闭） | 可选开启：某个密钥的健康探测连续这么多次因网络错误（DNS、连接被拒、超时）失败后，把它移出轮换（状态 `error`）。建议值为 `6`，在默认 5 分钟间隔下约 30 分钟。被搁置的密钥每轮都会重新探测，只要有一次探测成功或一次请求被成功服务就会恢复。未设置或 `0` 保持默认的持续重试行为：网络错误从不改变密钥的状态。 |
 | `HEALTH_CHECK_INTERVAL_MS` | `300000`（5 分钟） | 定期密钥健康检查的基本间隔，单位毫秒（#1593）。在不喜欢频繁校验密钥的提供方上持有大量密钥的运维者可以放慢检查（唯一校验方式是一次空搜索的提供方，例如 SerpSearch、Exa 和 Parallel，无论如何每个密钥只检查一次，#1599）；刚装好、正在磨合的实例可以调快。每轮按这个间隔 ±20% 抖动触发；低于 60000（或无效）的值回落到 5 分钟默认值，这样配置失误永远不会把检查变成提供方看得见的洪水。启动时读取。 |
 | `MODELSCOPE_VALIDATE_CACHE_MS` | `86400000`（24 小时） | ModelScope（魔搭）用一次消耗额度的单词元聊天补全来校验 API 密钥（`GET /v1/models` 不做鉴权），每次探测都要花费魔粒额度——实测每个超档请求约 2 魔粒。为了不让每 5 分钟一轮的健康检查每天烧掉约 288 次付费探测，校验成功后会按密钥缓存这么长时间（毫秒）。`0` 表示每轮都探测；被撤销的密钥仍会被下一次真实请求的 401 抓住。 |
-| `FREELLMAPI_CONTEXT_HANDOFF` | 关闭 | 模型切换时的上下文交接。启用后（`on_model_switch`），每当一个会话从一个模型切换到另一个（例如发生故障转移之后），FreeLLMAPI 会向出站请求注入一条精简的系统消息。 |
+| `FREELLMAPI_CONTEXT_HANDOFF` | 关闭 | 模型切换时的上下文交接。启用后（`on_model_switch`），每当一个会话从一个模型切换到另一个（例如发生故障转移之后），OpenLLM 会向出站请求注入一条精简的系统消息。 |
 
 ## 出站代理
 
@@ -87,7 +87,7 @@ FreeLLMAPI 从 `.env` 读取的全部变量，按主题分组。默认值和说�
 | --- | --- | --- |
 | `PROXY_MODE` | `forward` | 选择出站代理 URL 的使用方式（`server/src/lib/proxy.ts:72` 的 `PROXY_MODES`，`.env.example:96-101`）。`forward`（默认）——普通正向代理（HTTP/SOCKS），经由 undici 的 `ProxyAgent` / `SocksProxyAgent`；`fetch-relay`（需主动开启）——应用层中继，带上 `Fetch-Relay-Target` / `Fetch-Relay-Authorization` 头转发提供方请求（`server/src/lib/proxy.ts`）。取 `fetch-relay` 时，`PROXY_URL` 被当作中继端点，必须是 `https`（只有按 `isLoopbackRelayHostname` 判定为环回的主机——`localhost`、`127.0.0.1`、`::1`、`127.*`——才允许 `http`）。仪表盘会拒绝其他 URL；通过环境变量设置的远程 `http` 中继仍会使用，但启动时给出警告；非 HTTP 的中继 URL 会回退为 `forward`。没有显式 `PROXY_MODE` 的旧式 `PROXY_URL` 始终保持 `forward`，不管仪表盘里保存的是什么模式。见 [`../proxy/01-fetch-relay.md`](../proxy/01-fetch-relay.md)（由另一位作者维护；此链接假定该页面存在）。 |
 | `PROXY_URL` | 未设置 | 提供方请求的出站代理。通常在仪表盘里设置（密钥 → 出站代理）；环境变量是为无界面的安装准备的。协议：`http`、`https`、`socks4`、`socks4a`、`socks5`、`socks5h`——带 `h`/`a` 的变体在代理解析 DNS，这正是 DNS 污染网络下想要的。位于下方优先级链的最高一环。在 `fetch-relay` 模式下，这是中继的 URL，而不是正向代理。 |
-| `FETCH_RELAY_TOKEN` | 未设置（空 → 不鉴权） | FreeLLMAPI 向 Fetch Relay 鉴权时使用的 bearer 凭据（`server/src/lib/proxy.ts:441-466`，`.env.example:101`）。在中继这一跳上以 `Fetch-Relay-Authorization: Bearer <token>` 发送（与提供方自己的 `Authorization` 头分开，后者原样保留）。通过仪表盘保存时会静态加密（`encodeFetchRelayToken` → `encrypt()` 生成的 JSON 信封 `{encrypted,iv,authTag}`，存于 settings 表；由 `decodeFetchRelayToken` 解密）；环境变量 `FETCH_RELAY_TOKEN` 从不进入数据库，并且优先于仪表盘里的值（`readEnv('FETCH_RELAY_TOKEN') \|\| dbValue`）。为空表示中继不鉴权。明文连接远程主机上的中继会同时泄露提供方密钥和这个令牌——`fetchRelayUrlError()` 会在启动时警告，探测因中继拒绝而以 401/403 失败。详见 [`../proxy/01-fetch-relay.md`](../proxy/01-fetch-relay.md)。 |
+| `FETCH_RELAY_TOKEN` | 未设置（空 → 不鉴权） | OpenLLM 向 Fetch Relay 鉴权时使用的 bearer 凭据（`server/src/lib/proxy.ts:441-466`，`.env.example:101`）。在中继这一跳上以 `Fetch-Relay-Authorization: Bearer <token>` 发送（与提供方自己的 `Authorization` 头分开，后者原样保留）。通过仪表盘保存时会静态加密（`encodeFetchRelayToken` → `encrypt()` 生成的 JSON 信封 `{encrypted,iv,authTag}`，存于 settings 表；由 `decodeFetchRelayToken` 解密）；环境变量 `FETCH_RELAY_TOKEN` 从不进入数据库，并且优先于仪表盘里的值（`readEnv('FETCH_RELAY_TOKEN') \|\| dbValue`）。为空表示中继不鉴权。明文连接远程主机上的中继会同时泄露提供方密钥和这个令牌——`fetchRelayUrlError()` 会在启动时警告，探测因中继拒绝而以 401/403 失败。详见 [`../proxy/01-fetch-relay.md`](../proxy/01-fetch-relay.md)。 |
 | `ALL_PROXY` | 未设置 | 标准代理变量，优先级链第三位。 |
 | `HTTPS_PROXY` | 未设置 | 标准代理变量，优先级链第四位。 |
 | `HTTP_PROXY` | 未设置 | 标准代理变量，优先级链第五位（排在系统回退之前）。 |
@@ -132,7 +132,7 @@ FreeLLMAPI 从 `.env` 读取的全部变量，按主题分组。默认值和说�
 | `DECISION_LOGS_RETENTION_DAYS` | `90` | 决策模型尝试日志（仪表盘模型 → 决策页背后的 `decision_requests`）的时间界限。每次 `/v1/decisions` 尝试都会追加一行；它唯一的读取者是一个按月统计的计数，所以更旧的行纯属磁盘增长。与分析清理在同一个 60 秒清理轮次中执行。`0` 关闭按时间清理。 |
 | `DECISION_LOGS_MAX_ROWS` | `100000` | 同一日志的数量界限：保留最新的 N 行。`0` 关闭按数量清理。这两个旋钮合起来就是 `getDecisionLogRetentionConfig()`。 |
 | `FREEAPI_DB_PATH` | `server/data/freeapi.db` | 可选的 SQLite 位置覆盖。适合只有某一个目录做了持久化挂载的主机，或者想把数据库放到 `server/data` 之外的场景。示例：`/app/server/data/freellmapi.db`。 |
-| `FREEAPI_DB_BACKUP_PATH` | 未设置 | 可选的加密 SQLite 备份目标（文件路径）。启动时若配置的数据库文件缺失，FreeLLMAPI 会恢复这份备份；运行期间则定期上传新的备份。 |
+| `FREEAPI_DB_BACKUP_PATH` | 未设置 | 可选的加密 SQLite 备份目标（文件路径）。启动时若配置的数据库文件缺失，OpenLLM 会恢复这份备份；运行期间则定期上传新的备份。 |
 | `FREEAPI_DB_BACKUP_URL` | 未设置 | HTTP(S) 备份目标，上面路径的替代方案。 |
 | `FREEAPI_DB_BACKUP_TARGET` | 未设置 | 备份目标的通用名称：可以是文件路径，也可以是 HTTP(S) URL。三个目标变量都接受这两种形式。设置了多个时，`FREEAPI_DB_BACKUP_TARGET` 优先，其次 `FREEAPI_DB_BACKUP_URL`，最后 `FREEAPI_DB_BACKUP_PATH`。设置了但值为空的变量也算已设置，会关闭备份。 |
 | `FREEAPI_DB_BACKUP_TOKEN` | 未设置 | 向 `FREEAPI_DB_BACKUP_URL` 上传时可选的 bearer 令牌。 |
@@ -141,7 +141,7 @@ FreeLLMAPI 从 `.env` 读取的全部变量，按主题分组。默认值和说�
 | `AUTO_BACKUP_DUMP_RETENTION` | `10` | Backups 页面自动转储文件的数量上限（#1675）：保留来源为 `scheduled` 或 `pre-update` 的最新 N 个转储，在下次写入转储时删除更早的文件及其记录。手动与 pre-restore 转储永不被自动删除。`0` 表示禁用清理（永久保留所有自动转储）。 |
 | `FREEAPI_CONFIG_PATH` | 未设置 | 可选的声明式启动配置：指向一个 JSON 文件的路径，每次启动都会在迁移之后幂等地应用。示例：`/app/server/data/freellmapi.config.json`。 |
 | `FREEAPI_CONFIG_JSON` | 未设置 | 同样的声明式配置，以内联方式而非文件给出，例如 `{"keys":[{"platform":"groq","key":"gsk_...","label":"main"}],"routing":{"strategy":"balanced"}}`。 |
-| `FREELLMAPI_UPDATE_CHECK` | 启用 | 手动的应用更新检查器。设为 `off` 可把它从设置页隐藏，并阻止 Git 发现和对外发出的更新检查请求。这也会一并关掉自动版本提醒——那是另一个独立的仪表盘设置项（设置 > 常规），在被打开之前始终保持关闭。 |
+| `OPENLLM_UPDATE_CHECK` | 启用 | 手动的应用更新检查器。设为 `off` 可把它从设置页隐藏，并阻止 Git 发现和对外发出的更新检查请求。这也会一并关掉自动版本提醒——那是另一个独立的仪表盘设置项（设置 > 常规），在被打开之前始终保持关闭。 |
 | `FREELLMAPI_UPDATE_GITHUB_TOKEN` | 空（匿名检查） | 仅用于对 GitHub 做更新检查的令牌。检查器默认匿名；只有在需要更高限额时才使用窄权限令牌。通用的 `GITHUB_TOKEN` 会被有意忽略。 |
 | `FREELLMAPI_COMMIT_SHA` | 由官方构建注入 | 标识确切提交的构建元数据。一般不应写进 `.env`。 |
 | `FREELLMAPI_INSTALL_METHOD` | 由官方构建注入（Docker 镜像设为 `docker`） | 更新检查器使用的安装类型元数据。一般不应写进 `.env`。 |

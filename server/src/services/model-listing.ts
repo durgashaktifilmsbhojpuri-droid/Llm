@@ -169,7 +169,7 @@ export function servableContextWindow(windows: readonly (number | null | undefin
  * This is NOT what `auto` advertises as `context_window` (#1717 chose the
  * upper median, so sessions stay where most of the pool can serve them); it
  * is the opt-in ceiling a client may size to when the user asks for the
- * largest window (`freellmapi setup-claude --context-window max`). Null when
+ * largest window (`openllm setup-claude --context-window max`). Null when
  * nothing qualifies.
  */
 export function autoMaxContextWindow(): number | null {
@@ -245,7 +245,7 @@ export function buildModelListing(): ModelListing {
       allListed.push({
         id: g.canonicalId,
         name: g.groupLabel,
-        ownedBy: 'freellmapi',
+        ownedBy: 'openllm',
         available,
         enabled: 1,
         contextWindow: advertisedContextWindow(servableContextWindow(infos.map(i => i.context_window))),

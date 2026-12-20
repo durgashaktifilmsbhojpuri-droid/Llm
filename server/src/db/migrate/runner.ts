@@ -109,6 +109,7 @@ async function runPendingMigrations(
   options: MigrationRunnerOptions,
 ): Promise<void> {
   const applied = getAppliedMigrations(db);
+  let ranAny = false;
 
   for (const record of records) {
     if (applied.has(record.filename)) continue;
@@ -120,8 +121,13 @@ async function runPendingMigrations(
     });
 
     applyMigration();
+    ranAny = true;
     applied.set(record.filename, new Date().toISOString());
   }
+  // One pass after all pending migrations instead of once per migration:
+  // on a remote PostgreSQL each round trip costs real time and every table
+  // was being re-synced after every single migration.
+  if (ranAny) db.syncSequences?.();
 }
 
 async function runLatestDownMigration(
@@ -148,6 +154,7 @@ async function runLatestDownMigration(
   });
 
   revertMigration();
+  db.syncSequences?.();
 }
 
 function runPendingMigrationsSync(
@@ -155,6 +162,7 @@ function runPendingMigrationsSync(
   records: readonly MigrationRecord[],
 ): void {
   const applied = getAppliedMigrations(db);
+  let ranAny = false;
 
   for (const record of records) {
     if (applied.has(record.filename)) continue;
@@ -166,8 +174,10 @@ function runPendingMigrationsSync(
     });
 
     applyMigration();
+    ranAny = true;
     applied.set(record.filename, new Date().toISOString());
   }
+  if (ranAny) db.syncSequences?.();
 }
 
 function runLatestDownMigrationSync(
@@ -192,6 +202,7 @@ function runLatestDownMigrationSync(
   });
 
   revertMigration();
+  db.syncSequences?.();
 }
 
 function getAppliedMigrations(db: Db): Map<string, string> {

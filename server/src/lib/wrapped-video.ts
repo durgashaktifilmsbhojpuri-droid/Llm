@@ -1,6 +1,6 @@
 // Year-in-review video ("2026 Wrapped") payload.
 //
-// The dashboard can ask the FreeLLMAPI Wrapped service (wrapped.freellmapi.co)
+// The dashboard can ask the OpenLLM Wrapped service (wrapped.freellmapi.co)
 // to render a short story video of the install's year. Only aggregate numbers
 // leave the install, and only after the user confirms in the dialog, where the
 // exact payload is shown. Never sent: prompts, replies, API keys, key labels, or

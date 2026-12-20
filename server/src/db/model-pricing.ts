@@ -207,6 +207,25 @@ export function applyModelPricing(db: Db): void {
     db.prepare('ALTER TABLE models ADD COLUMN paid_output_per_m REAL').run();
   }
 
+  if (db.dialect === 'postgres') {
+    // One statement instead of ~150 round trips. A hosted PostgreSQL can be
+    // hundreds of milliseconds away, so the per-row loop added ~30s to boot.
+    const values: Array<number | string | null> = [];
+    const tuples = MODEL_PRICING.map(([platform, modelId, input, output]) => {
+      values.push(platform, modelId, input, output);
+      return '(CAST(? AS text), CAST(? AS text), CAST(? AS double precision), CAST(? AS double precision))';
+    });
+    db.prepare(`
+      UPDATE models AS m
+         SET paid_input_per_m = v.paid_input_per_m,
+             paid_output_per_m = v.paid_output_per_m
+        FROM (VALUES ${tuples.join(', ')})
+             AS v(platform, model_id, paid_input_per_m, paid_output_per_m)
+       WHERE m.platform = v.platform AND m.model_id = v.model_id
+    `).run(...values);
+    return;
+  }
+
   const update = db.prepare(`
     UPDATE models SET paid_input_per_m = ?, paid_output_per_m = ?
     WHERE platform = ? AND model_id = ?

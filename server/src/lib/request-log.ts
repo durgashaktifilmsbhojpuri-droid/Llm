@@ -193,17 +193,14 @@ export function persistRequestAttempts(trace: RequestTrace): void {
       INSERT INTO request_attempts (request_id, ordinal, platform, model_id, key_ordinal, key_label, outcome, start_offset_ms, duration_ms, error_summary)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
-    // One statement whatever the ladder length: the ids travel as a JSON
-    // array, and each json_each value is a primary-key lookup.
-    const point = db.prepare(`
-      UPDATE requests SET attempts_request_id = ?
-       WHERE id IN (SELECT value FROM json_each(?))
-    `);
+    // Point each earlier ladder row at the terminal row. One primary-key
+    // update per row (ladders are short) works the same on SQLite and PostgreSQL.
+    const point = db.prepare('UPDATE requests SET attempts_request_id = ? WHERE id = ?');
     const tx = db.transaction(() => {
       for (const r of trace.records) {
         insert.run(terminalId, r.ordinal, r.platform, r.modelId, r.keyOrdinal, r.keyLabel, r.outcome, r.startOffsetMs, r.durationMs, r.errorSummary);
       }
-      if (midLadderIds.length > 0) point.run(terminalId, JSON.stringify(midLadderIds));
+      for (const id of midLadderIds) point.run(terminalId, id);
     });
     tx();
   } catch (e) {

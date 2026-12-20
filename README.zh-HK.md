@@ -1,6 +1,6 @@
 <div align="center">
 
-# FreeLLMAPI
+# OpenLLM
 
 **每月 101 億 token。87 家免費 LLM 供應商。1,313 個免費模型端點。一個 OpenAI 兼容端點。**
 
@@ -28,7 +28,7 @@
   <a href="https://apps.apple.com/app/id6804648934"><img src="repo-assets/badges/app-store.svg" height="48" alt="Download on the App Store"></a>
 </p>
 
-![FreeLLMAPI 儀表板 —— 附每月 token 額度嘅模型頁](repo-assets/github-hero.png)
+![OpenLLM 儀表板 —— 附每月 token 額度嘅模型頁](repo-assets/github-hero.png)
 
 
 你嘅路由器會從簽名過嘅來源自行更新模型目錄：新嘅免費模型、額度變動同兼容性修正，唔使 `git pull` 都會自動生效。免費安裝版收到嘅係每月快照，所以一個模型要喺加入實時來源 30 日後，先去到免費版；Premium 路由器則係即日收到。
@@ -66,9 +66,9 @@
 
 如今每一間正經嘅 AI 實驗室都有免費額度：每月幾百萬 token，每日幾千個請求。單獨睇，每一份都只係玩具。疊埋一齊，加起上嚟大約有 **每月 101 億 token** 嘅可用推理能力，涵蓋 **736 個模型系列 / 1,313 個供應商端點**，由細而快嘅到相當能打嘅都有。
 
-問題係靠人手疊加好痛苦：八十七套唔同嘅 SDK、八十七種唔同嘅限流規則、八十七個請求可能失敗嘅位置。FreeLLMAPI 將呢啲全部收埋成一個 OpenAI 兼容端點。將任何 OpenAI 客戶端程式庫指去你嘅本地伺服器，佢就會喺你加過密鑰嘅供應商之間透明咁路由。
+問題係靠人手疊加好痛苦：八十七套唔同嘅 SDK、八十七種唔同嘅限流規則、八十七個請求可能失敗嘅位置。OpenLLM 將呢啲全部收埋成一個 OpenAI 兼容端點。將任何 OpenAI 客戶端程式庫指去你嘅本地伺服器，佢就會喺你加過密鑰嘅供應商之間透明咁路由。
 
-而且免費額度嘅形勢每個禮拜都喺度變：供應商會推出新模型、下架舊模型，仲會冇預告就調整額度。呢啲 FreeLLMAPI 都幫你睇住。路由器會自己由 [freellmapi.co](https://freellmapi.co) 拉取簽名過嘅模型目錄，所以你嘅安裝唔使 `git pull` 都跟得上。更新到底有幾快，見 [Premium 實時目錄](#premium-實時目錄)。
+而且免費額度嘅形勢每個禮拜都喺度變：供應商會推出新模型、下架舊模型，仲會冇預告就調整額度。呢啲 OpenLLM 都幫你睇住。路由器會自己由 [freellmapi.co](https://freellmapi.co) 拉取簽名過嘅模型目錄，所以你嘅安裝唔使 `git pull` 都跟得上。更新到底有幾快，見 [Premium 實時目錄](#premium-實時目錄)。
 
 ![疊埋之後嘅免費額度 —— 87 家供應商加起每月約 101 億 token 嘅免費推理](repo-assets/free-tier.png)
 
@@ -131,7 +131,7 @@
 大部分智能體用一條指令就可以自行設定好：指令會讀取你嘅實時目錄、備份現有設定，再合併入去：
 
 ```bash
-npx freellmapi setup-claude --url http://localhost:3001 --api-key <unified-key>
+npx openllm setup-claude --url http://localhost:3001 --api-key <unified-key>
 ```
 
 **[所有支援嘅智能體同設定指令 →](docs/en/clients/02-supported-agents.md)** · [各工具嘅設定配方、MCP 伺服器同 URL token →](docs/en/clients/01-agent-clients.md)
@@ -158,9 +158,9 @@ npx freellmapi setup-claude --url http://localhost:3001 --api-key <unified-key>
 - **自動更新嘅模型目錄** —— 路由器每日兩次由 freellmapi.co 同步簽名過嘅目錄：新模型、額度變動同供應商怪癖嘅修正都會自動生效。免費安裝版跟隨每月快照，每個模型會喺進入實時來源 30 日後加入；Premium 路由器即日收到。[Premium →](#premium-實時目錄)
 - **黏性會話同上下文交接** —— 對話會喺同一個模型停留 30 分鐘；如果中途真係轉咗模型，可選嘅精簡交接備註可以令話題保持連貫。[詳情 →](docs/en/clients/01-agent-clients.md#context-handoff)
 - **提示詞壓縮（可選開啟）** —— 一條共用、失敗即放行嘅請求流程，可以喺快取查找同路由之前去除重複提示詞、過濾工具輸出、壓縮重複嘅 JSON，同修剪過時嘅上下文。[詳情 →](docs/en/compression/01-compression-pipeline.md)
-- **密鑰加密，對外淨係一個 token** —— 供應商密鑰以 AES-256-GCM 加密存放喺 SQLite，每次請求喺記憶體入面解密；你嘅應用程式自始至終只會見到一個統一嘅 `freellmapi-…` bearer token。
+- **密鑰加密，對外淨係一個 token** —— 供應商密鑰以 AES-256-GCM 加密存放喺 SQLite，每次請求喺記憶體入面解密；你嘅應用程式自始至終只會見到一個統一嘅 `openllm-…` bearer token。
 - **管理儀表板同分析** —— React 介面用嚟管理密鑰、調整鏈嘅次序、使用試驗台，同埋睇 24 小時至 90 日窗口嘅 p50/p95/TTFT 分析；有登入保護、明暗主題，支援 [60 種語言](#語言)。
-- **支援 ChatGPT 嘅 MCP 伺服器同互動文件** —— ChatGPT 同其他 MCP 客戶端可以透過 `/mcp` 呼叫 FreeLLMAPI 推理、列出可用模型、查看供應商健康狀況／用量／快取／路由元資料，同管理路由策略；`/v1/docs` 有一個零依賴嘅 OpenAPI 檢視器。[ChatGPT 同編程智能體 →](docs/en/clients/01-agent-clients.md#mcp-server)
+- **支援 ChatGPT 嘅 MCP 伺服器同互動文件** —— ChatGPT 同其他 MCP 客戶端可以透過 `/mcp` 呼叫 OpenLLM 推理、列出可用模型、查看供應商健康狀況／用量／快取／路由元資料，同管理路由策略；`/v1/docs` 有一個零依賴嘅 OpenAPI 檢視器。[ChatGPT 同編程智能體 →](docs/en/clients/01-agent-clients.md#mcp-server)
 - **營運上嘅方便** —— 可選嘅回應快取、加密資料庫備份、定期密鑰健康檢查、密鑰批量匯入匯出、宣告式啟動設定。[安裝與部署 →](docs/en/install/01-install.md)
 - **有 Node 20+ 嘅地方都跑得** —— Windows、macOS、Linux 伺服器，或者細細部嘅 ARM 單板機（包括 Raspberry Pi）。喺 PM2 / systemd 或者你慣用嘅守護程式之下，閒置時常駐記憶體約 40 MB。
 
@@ -188,23 +188,23 @@ curl -fsSL https://freellmapi.co/install.sh | bash
 
 [`desktop/`](./desktop) 入面有一個原生嘅選單列應用程式：成個路由器加儀表板喺你嘅系統匣本地運行，仲有一個玻璃質感嘅彈出視窗顯示即時請求統計。
 
-![FreeLLMAPI 桌面應用程式](repo-assets/desktop.png)
+![OpenLLM 桌面應用程式](repo-assets/desktop.png)
 
 **[由 Releases 下載](https://github.com/tashfeenahmed/freellmapi/releases/latest)** —— 每個版本都附有 macOS 嘅 `.dmg` 同 Windows 嘅 `.exe` 安裝程式。喺 Windows 上，建議用 **[Microsoft Store](https://apps.microsoft.com/detail/9PBN6G8K2B7F)** 版本：佢有簽名，所以 Smart App Control 唔會擋，而且 Store 會幫你更新。唔使註冊帳戶，亦唔使設定密碼：你唯一需要嘅憑證，就係系統匣彈出視窗入面嘅統一 API 密鑰。由原始碼建置嘅步驟同資料存放位置：[docs/en/install/01-install.md#desktop-app](docs/en/install/01-install.md#desktop-app)。
 
-**唔經 Store 嘅 Windows：** 如果 Store 裝唔到（例如顯示「Something went wrong」），請打開[最新版本](https://github.com/tashfeenahmed/freellmapi/releases/latest)，下載 `FreeLLMAPI-Setup-<version>.exe`（安裝程式，會自動更新）或者 `FreeLLMAPI-<version>-win.zip`（免安裝版：解壓後執行 `FreeLLMAPI.exe`）。兩者都冇簽名，所以 Windows SmartScreen 或 Defender 可能會警告你。執行或還原之前，請先核對檔案嘅 SHA-256 雜湊值：見 [Windows 安全警告同下載驗證](docs/en/install/04-windows-warnings.md)。Smart App Control 冇逐個應用程式例外嘅設定：如果佢擋住，請改用 Store 版本或者 [Docker](docs/en/install/01-install.md#docker-compose)。
+**唔經 Store 嘅 Windows：** 如果 Store 裝唔到（例如顯示「Something went wrong」），請打開[最新版本](https://github.com/tashfeenahmed/freellmapi/releases/latest)，下載 `OpenLLM-Setup-<version>.exe`（安裝程式，會自動更新）或者 `OpenLLM-<version>-win.zip`（免安裝版：解壓後執行 `OpenLLM.exe`）。兩者都冇簽名，所以 Windows SmartScreen 或 Defender 可能會警告你。執行或還原之前，請先核對檔案嘅 SHA-256 雜湊值：見 [Windows 安全警告同下載驗證](docs/en/install/04-windows-warnings.md)。Smart App Control 冇逐個應用程式例外嘅設定：如果佢擋住，請改用 Store 版本或者 [Docker](docs/en/install/01-install.md#docker-compose)。
 
 macOS 12 Monterey 或以上：揀 **arm64（Apple Silicon）** 或者 **x64（Intel）**。兩種 Mac 版本都有提供 ZIP 下載。
 
 ## 兼容 OpenAI 嘅客戶端
 
-任何可以指定 OpenAI 兼容 base URL 嘅工具都用得：將佢設做 `http://localhost:3001/v1`，再配上儀表板入面嘅統一密鑰。每個生成器都支援 `--dry-run`；`npx freellmapi launch`（Claude Code）同 `launch-codex`（Codex）完全唔會將憑證寫入設定檔。路由器同時亦係一個 MCP 伺服器，你嘅智能體可以喺對話途中查詢佢。
+任何可以指定 OpenAI 兼容 base URL 嘅工具都用得：將佢設做 `http://localhost:3001/v1`，再配上儀表板入面嘅統一密鑰。每個生成器都支援 `--dry-run`；`npx openllm launch`（Claude Code）同 `launch-codex`（Codex）完全唔會將憑證寫入設定檔。路由器同時亦係一個 MCP 伺服器，你嘅智能體可以喺對話途中查詢佢。
 
 **ChatGPT** 透過私人嘅 Secure MCP Tunnel 連去同一個本地路由器。`ask_freellmapi` MCP 工具會將 ChatGPT 要求嘅任務經 `/v1/chat/completions` 路由，並將答案連同實際服務模型、後備、快取、執行同 token 元資料一併返回。Base URL 同 bearer 驗證放喺 tunnel client 嘅設定入面；預設模型由 `MCP_INFERENCE_DEFAULT_MODEL` 設定（未設定時為 `auto`）。密鑰唔應該出現喺 Git 或者 MCP URL 入面。**[ChatGPT 設定 →](docs/en/clients/01-agent-clients.md#chatgpt-private-secure-mcp-tunnel)**
 
-供應商密鑰亦可以喺終端機管理，只要用儀表板 session token（`FREELLMAPI_DASHBOARD_TOKEN` 或者 `--token`）：`npx freellmapi keys add|list|remove|test <platform>`，其中 `keys test` 會重新檢查已儲存嘅密鑰。見 [cli/README.md](cli/README.md#provider-keys)。
+供應商密鑰亦可以喺終端機管理，只要用儀表板 session token（`OPENLLM_DASHBOARD_TOKEN` 或者 `--token`）：`npx openllm keys add|list|remove|test <platform>`，其中 `keys test` 會重新檢查已儲存嘅密鑰。見 [cli/README.md](cli/README.md#provider-keys)。
 
-FreeLLMAPI 設計上係本地優先、單人使用。你嘅供應商密鑰留喺你自己嘅 SQLite 資料庫入面，靜態加密，請求直接由你部機器發去你啟用嘅上游供應商。
+OpenLLM 設計上係本地優先、單人使用。你嘅供應商密鑰留喺你自己嘅 SQLite 資料庫入面，靜態加密，請求直接由你部機器發去你啟用嘅上游供應商。
 
 ## 語言
 
@@ -244,7 +244,7 @@ from openai import OpenAI
 
 client = OpenAI(
     base_url="http://localhost:3001/v1",
-    api_key="freellmapi-your-unified-key",
+    api_key="openllm-your-unified-key",
 )
 
 response = client.chat.completions.with_raw_response.create(
@@ -298,7 +298,7 @@ print("Routed via:", response.headers.get("x-routed-via"))
 
 **日誌喺邊度？** Docker 喺容器日誌入面；由原始碼運行就喺終端機；桌面應用程式就喺 `<data dir>/logs/freeapi.log` —— 可以由系統匣選單嘅 **Open Logs Folder** 打開。
 
-**點樣解除安裝？** 移除應用程式（macOS 拖去垃圾桶、Windows 喺 *Settings → Apps*、Docker 用 `docker compose down -v`），然後刪除資料目錄：`%APPDATA%\FreeLLMAPI\`、`~/Library/Application Support/FreeLLMAPI/` 或者 `~/.config/FreeLLMAPI/`。解除安裝本身從來唔會動嗰個資料夾。
+**點樣解除安裝？** 移除應用程式（macOS 拖去垃圾桶、Windows 喺 *Settings → Apps*、Docker 用 `docker compose down -v`），然後刪除資料目錄：`%APPDATA%\OpenLLM\`、`~/Library/Application Support/OpenLLM/` 或者 `~/.config/OpenLLM/`。解除安裝本身從來唔會動嗰個資料夾。
 
 更詳細嘅答案，按安裝方式分類：**[docs/en/install/01-install.md#faq-passwords-logs-uninstall](docs/en/install/01-install.md#faq-passwords-logs-uninstall)**。
 
@@ -326,7 +326,7 @@ print("Routed via:", response.headers.get("x-routed-via"))
 
 ## 免責聲明
 
-**呢個項目係用嚟做個人實驗同學習，唔適合生產環境。** 免費額度存在嘅目的，係等開發者拎嚟做原型；佢哋唔係穩定、有支援嘅推理基礎設施，亦唔應該當成咁樣。如果你要喺 FreeLLMAPI 之上做真正嘅產品，上線前請換成付費 API。你同每家上游供應商之間嘅關係，受你註冊帳戶時接受嘅條款約束；流量經由本項目代理時，呢啲條款依然適用，遵守佢哋係你嘅責任。
+**呢個項目係用嚟做個人實驗同學習，唔適合生產環境。** 免費額度存在嘅目的，係等開發者拎嚟做原型；佢哋唔係穩定、有支援嘅推理基礎設施，亦唔應該當成咁樣。如果你要喺 OpenLLM 之上做真正嘅產品，上線前請換成付費 API。你同每家上游供應商之間嘅關係，受你註冊帳戶時接受嘅條款約束；流量經由本項目代理時，呢啲條款依然適用，遵守佢哋係你嘅責任。
 
 各家供應商嘅服務條款點睇一個個人、單人使用嘅代理，已經喺 2026 年 5 月逐家審查過，結論喺 [docs/en/architecture/00-high-level-index.md#terms-of-service-review](docs/en/architecture/00-high-level-index.md#terms-of-service-review)。
 

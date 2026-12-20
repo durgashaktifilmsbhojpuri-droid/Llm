@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { Request, Response } from 'express';
-import { getDb, getSetting, setSetting } from '../db/index.js';
+import { getDb, getSetting, isPostgresDb, setSetting } from '../db/index.js';
 import { FALLBACK_INPUT_PER_M, FALLBACK_OUTPUT_PER_M } from '../db/model-pricing.js';
 import { providerIdFor, providerDisplayName } from '../lib/provider-identity.js';
 import { normalizeBaseUrl } from '../lib/endpoint-scope.js';
@@ -308,7 +308,7 @@ analyticsRouter.get('/by-model', (req: Request, res: Response) => {
       r.platform,
       ${ENDPOINT_ID_SQL} as base_url,
       r.model_id,
-      m.display_name,
+      MAX(m.display_name) as display_name,
       COUNT(*) as requests,
       -- Rate over success+error only: 'canceled' (#752) is neither.
       SUM(CASE WHEN r.status = 'success' THEN 1 ELSE 0 END) * 100.0 / NULLIF(SUM(CASE WHEN r.status <> 'canceled' THEN 1 ELSE 0 END), 0) as success_rate,
@@ -475,8 +475,8 @@ analyticsRouter.get('/by-key', (req: Request, res: Response) => {
   const rows = db.prepare(`
     SELECT
       r.key_id as key_id,
-      k.label as label,
-      k.platform as platform,
+      MAX(k.label) as label,
+      MAX(k.platform) as platform,
       COUNT(*) as requests,
       SUM(CASE WHEN r.status = 'success' THEN 1 ELSE 0 END) * 100.0 / NULLIF(SUM(CASE WHEN r.status <> 'canceled' THEN 1 ELSE 0 END), 0) as success_rate,
       AVG(r.latency_ms) as avg_latency_ms,
@@ -525,21 +525,32 @@ analyticsRouter.get('/timeline', (req: Request, res: Response) => {
   const tzModifier = `${tzOffset >= 0 ? '+' : '-'}${Math.abs(tzOffset)} minutes`;
 
   // Read from request_hourly (hour-bucketed) for both 'hour' and 'day'
-  // intervals. Day buckets are rolled up via strftime on the hour column,
-  // which keeps the timeline accurate past the raw-row prune window.
-  const rows = db.prepare(`
-    SELECT
-      strftime(?, hour, ?) as timestamp,
+  // intervals. Day buckets are rolled up on the hour column, which keeps the
+  // timeline accurate past the raw-row prune window. PostgreSQL has no
+  // strftime(), so the same bucket is computed with to_char/interval there.
+  const aggregateSql = `
       SUM(total_requests) as requests,
       SUM(success_count) as success_count,
       SUM(error_count) as failure_count,
       SUM(input_tokens) as input_tokens,
       SUM(output_tokens) as output_tokens
     FROM request_hourly
-    WHERE hour >= ?
-    GROUP BY timestamp
-    ORDER BY timestamp ASC
-  `).all(dateFormat, tzModifier, since) as any[];
+    WHERE hour >= ?`;
+  const rows = (isPostgresDb(db)
+    ? db.prepare(`
+        SELECT
+          to_char(hour::timestamp + interval '${tzOffset} minutes', '${interval === 'hour' ? 'YYYY-MM-DD"T"HH24:00:00' : 'YYYY-MM-DD'}') as timestamp,
+          ${aggregateSql}
+        GROUP BY timestamp
+        ORDER BY timestamp ASC
+      `).all(since)
+    : db.prepare(`
+        SELECT
+          strftime(?, hour, ?) as timestamp,
+          ${aggregateSql}
+        GROUP BY timestamp
+        ORDER BY timestamp ASC
+      `).all(dateFormat, tzModifier, since)) as any[];
 
   res.json(rows.map(r => ({
     timestamp: r.timestamp,
@@ -566,7 +577,7 @@ analyticsRouter.get('/error-distribution', (req: Request, res: Response) => {
   const rows = db.prepare(`
     SELECT
       platform,
-      model_id,
+      MIN(model_id) as model_id,
       CASE
         WHEN lower(error) LIKE '%429%' OR lower(error) LIKE '%rate limit%' OR lower(error) LIKE '%too many%' OR lower(error) LIKE '%quota%' THEN 'Rate Limited (429)'
         WHEN lower(error) LIKE '%401%' OR lower(error) LIKE '%unauthorized%' OR lower(error) LIKE '%invalid api key%' OR lower(error) LIKE '%invalid_api_key%' OR lower(error) LIKE '%incorrect api key%' THEN 'Auth Error (401)'
@@ -1017,7 +1028,7 @@ analyticsRouter.post('/wrapped/video', async (req: Request, res: Response) => {
   try {
     upstream = await fetch(`${wrappedServiceBase()}/v1/wrapped`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'User-Agent': `FreeLLMAPI/${payload.appVersion ?? 'dev'}` },
+      headers: { 'Content-Type': 'application/json', 'User-Agent': `OpenLLM/${payload.appVersion ?? 'dev'}` },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(20_000),
     });

@@ -1,4 +1,4 @@
-# FreeLLMAPI -> ChatGPT private MCP connection.
+# OpenLLM -> ChatGPT private MCP connection.
 # Secrets are read from environment variables and are never stored here.
 config_version: 1
 
@@ -12,7 +12,7 @@ mcp:
     - channel: main
       url: http://127.0.0.1:3001/mcp
   # Set FREELLMAPI_MCP_AUTHORIZATION to the complete value
-  # "Bearer freellmapi-..." in the process environment.
+  # "Bearer openllm-..." in the process environment.
   extra_headers:
     Authorization: env:FREELLMAPI_MCP_AUTHORIZATION
   discovery_extra_headers:

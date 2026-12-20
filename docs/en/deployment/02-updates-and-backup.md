@@ -30,7 +30,7 @@ The dashboard has a single update surface, the update dialog (**⋯ → Check fo
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `FREELLMAPI_UPDATE_CHECK` | Enabled | Set to `off` to switch off the checker and prevent Git discovery or outbound update-check requests. This also switches off the automatic release reminder, a separate dashboard setting (the **Automatic update check** switch in the update dialog) that is off until turned on there. |
+| `OPENLLM_UPDATE_CHECK` | Enabled | Set to `off` to switch off the checker and prevent Git discovery or outbound update-check requests. This also switches off the automatic release reminder, a separate dashboard setting (the **Automatic update check** switch in the update dialog) that is off until turned on there. |
 | `FREELLMAPI_UPDATE_GITHUB_TOKEN` | Empty (anonymous checks) | Optional token used only for update checks against GitHub. Use a narrowly scoped token only if higher rate limits are needed; generic `GITHUB_TOKEN` values are intentionally ignored. |
 
 Set `FREEAPI_VERSION` if you want the dashboard to display a deployment version; it is unset by default.
@@ -39,7 +39,7 @@ Set `FREEAPI_VERSION` if you want the dashboard to display a deployment version;
 
 Everything that matters lives in one place: the named volume `freellmapi-data` mounted at `/app/server/data`, containing the SQLite database (`freeapi.db`, or wherever `FREEAPI_DB_PATH` points), its `-wal`/`-shm` sidecars, and the `.encryption-key` file for dev-style installs. Back up all of it together, and keep the matching `ENCRYPTION_KEY` safe — without it, backed-up provider keys are undecryptable ciphertext.
 
-Built-in encrypted backups (recommended, zero downtime). FreeLLMAPI can push an encrypted backup of the live database on a schedule:
+Built-in encrypted backups (recommended, zero downtime). OpenLLM can push an encrypted backup of the live database on a schedule:
 
 ```env
 FREEAPI_DB_BACKUP_PATH=/app/server/data/freellmapi.db.backup
@@ -52,7 +52,7 @@ FREEAPI_DB_BACKUP_INTERVAL_MS=300000
 
 `FREEAPI_DB_BACKUP_TARGET` is a third name for the same setting. It takes a file path or a URL and, if set, wins over `FREEAPI_DB_BACKUP_URL` and `FREEAPI_DB_BACKUP_PATH` (in that order).
 
-Restore semantics: when the configured database file is missing at startup, FreeLLMAPI restores the backup before migrations run; while the server is running it uploads a fresh encrypted backup periodically. On hosts with ephemeral disks this is the primary protection.
+Restore semantics: when the configured database file is missing at startup, OpenLLM restores the backup before migrations run; while the server is running it uploads a fresh encrypted backup periodically. On hosts with ephemeral disks this is the primary protection.
 
 Volume snapshot (plain Docker approach). The standard pattern works unchanged:
 
@@ -65,7 +65,7 @@ Because the server keeps the database open (WAL mode), prefer doing this while t
 
 ## Declarative config & catalog controls (#f4cd7b4)
 
-For repeatable Docker/server installs, FreeLLMAPI can apply a JSON config on every boot. Set `FREEAPI_CONFIG_PATH=/path/to/freellmapi.config.json`, or put the same JSON inline in `FREEAPI_CONFIG_JSON`. The application is idempotent: existing keys, custom providers, model edits, fallback rows, and routing settings are updated instead of duplicated, after migrations, on every boot.
+For repeatable Docker/server installs, OpenLLM can apply a JSON config on every boot. Set `FREEAPI_CONFIG_PATH=/path/to/freellmapi.config.json`, or put the same JSON inline in `FREEAPI_CONFIG_JSON`. The application is idempotent: existing keys, custom providers, model edits, fallback rows, and routing settings are updated instead of duplicated, after migrations, on every boot.
 
 ```json
 {

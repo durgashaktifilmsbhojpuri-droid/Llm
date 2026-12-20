@@ -1,14 +1,14 @@
-# FreeLLMAPI
+# OpenLLM
 
 **Uma API compatível com OpenAI para reunir modelos e cotas gratuitas de vários provedores.**
 
-O FreeLLMAPI é um roteador de modelos de inteligência artificial que você executa localmente. Ele reúne provedores e endpoints personalizados em uma única API, escolhe um modelo disponível para cada solicitação e pode tentar outro quando houver falhas ou limites de uso. As chaves dos provedores são armazenadas criptografadas.
+O OpenLLM é um roteador de modelos de inteligência artificial que você executa localmente. Ele reúne provedores e endpoints personalizados em uma única API, escolhe um modelo disponível para cada solicitação e pode tentar outro quando houver falhas ou limites de uso. As chaves dos provedores são armazenadas criptografadas.
 
 [English](README.md) · [简体中文](README.zh-cn.md) · [العربية](README.ar.md) · **Português (Brasil)** · [Русский](README.ru.md) · [日本語](README.ja.md) · [Tiếng Việt](README.vi.md) · [Türkçe](README.tr.md) · [廣東話](README.zh-HK.md) · [한국어](README.ko.md) · [O'zbekcha](README.uz.md) · [Беларуская](README.be.md)
 
 [Catálogo de modelos](https://freellmapi.co/models.html) · [Documentação completa em inglês](docs/en/README.md)
 
-![Painel de modelos do FreeLLMAPI](repo-assets/github-hero.png)
+![Painel de modelos do OpenLLM](repo-assets/github-hero.png)
 
 ## Recursos
 

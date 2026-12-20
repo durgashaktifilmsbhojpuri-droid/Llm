@@ -128,7 +128,7 @@ Content-Type: application/json
 # 1. First attempt — times out on the client side, but the gateway
 #    finishes and stores the response under the key hash.
 curl -X POST http://localhost:3001/v1/chat/completions \
-  -H "Authorization: Bearer freellmapi-your-unified-key" \
+  -H "Authorization: Bearer openllm-your-unified-key" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: 7f3a-2026-09-02-retry-1" \
   -d '{
@@ -138,7 +138,7 @@ curl -X POST http://localhost:3001/v1/chat/completions \
 
 # 2. Retry with the SAME key + SAME body → replay, zero provider cost
 curl -i http://localhost:3001/v1/chat/completions \
-  -H "Authorization: Bearer freellmapi-your-unified-key" \
+  -H "Authorization: Bearer openllm-your-unified-key" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: 7f3a-2026-09-02-retry-1" \
   -d '{
@@ -151,7 +151,7 @@ curl -i http://localhost:3001/v1/chat/completions \
 
 # 3. Same key with DIFFERENT content → 409
 curl -i http://localhost:3001/v1/chat/completions \
-  -H "Authorization: Bearer freellmapi-your-unified-key" \
+  -H "Authorization: Bearer openllm-your-unified-key" \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: 7f3a-2026-09-02-retry-1" \
   -d '{

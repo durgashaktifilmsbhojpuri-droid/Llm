@@ -2,7 +2,7 @@
 
 # Security and key handling
 
-How FreeLLMAPI protects the provider API keys you store in it, and how the `ENCRYPTION_KEY` that makes that protection real is generated, stored, and migrated.
+How OpenLLM protects the provider API keys you store in it, and how the `ENCRYPTION_KEY` that makes that protection real is generated, stored, and migrated.
 
 Sources: [`.env.example`](../../../.env.example) (key lifecycle comments), [`server/src/lib/crypto.ts`](../../../server/src/lib/crypto.ts), and [`server/src/db/index.ts`](../../../server/src/db/index.ts).
 
@@ -64,7 +64,7 @@ Stored provider keys are encrypted with AES-256-GCM using the resolved key. Cons
 
 ## Data directory hardening (WAL sidecars)
 
-SQLite creates `-wal` and `-shm` sidecar files on the first write and deletes them on the last clean close — so at startup there may be nothing there to chmod, and the files' protection has to come from the directory they live in. FreeLLMAPI therefore restricts the directory holding the database to the owning account before opening the connection (on Windows the ACL is inherited, so hardening first means the database file is born protected rather than spending its first moments with whatever ACL the parent handed down).
+SQLite creates `-wal` and `-shm` sidecar files on the first write and deletes them on the last clean close — so at startup there may be nothing there to chmod, and the files' protection has to come from the directory they live in. OpenLLM therefore restricts the directory holding the database to the owning account before opening the connection (on Windows the ACL is inherited, so hardening first means the database file is born protected rather than spending its first moments with whatever ACL the parent handed down).
 
 Because locking down a directory that is not ours would be a worse outage than the leak it prevents (pointing the DB at `/tmp/freeapi.db` must not chmod `0700` `/tmp`), hardening applies by ownership-by-construction:
 

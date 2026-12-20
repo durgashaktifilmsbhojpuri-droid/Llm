@@ -5,14 +5,14 @@
 ## Usage
 
 ```bash
-npx freellmapi setup-claude        # wire Claude Code
-npx freellmapi setup-codex         # wire Codex CLI
-npx freellmapi setup-dsh           # wire DeepSeek Harness
-npx freellmapi setup-mimo          # wire MiMo Code
-npx freellmapi setup-atomcode      # wire AtomCode
-npx freellmapi --dry-run setup-claude  # preview without writing
-npx freellmapi setup-claude --model gpt-4o  # pin a model
-npx freellmapi setup-claude --context-window max  # size Claude Code to your largest model
+npx openllm setup-claude        # wire Claude Code
+npx openllm setup-codex         # wire Codex CLI
+npx openllm setup-dsh           # wire DeepSeek Harness
+npx openllm setup-mimo          # wire MiMo Code
+npx openllm setup-atomcode      # wire AtomCode
+npx openllm --dry-run setup-claude  # preview without writing
+npx openllm setup-claude --model gpt-4o  # pin a model
+npx openllm setup-claude --context-window max  # size Claude Code to your largest model
 ```
 
 Every generator (`cli/src/tools.ts`) fetches the live catalog, resolves `--model` against the unfiltered catalog (`c942352`), backs up existing config with a timestamped copy, and merges without clobbering unrelated keys. Files that hold the API key are written `0600`; other files keep their existing mode (`0644` when new).
@@ -33,7 +33,7 @@ Every generator (`cli/src/tools.ts`) fetches the live catalog, resolves `--model
 | `setup-kilo` | `~/.config/kilo/kilo.jsonc` | OpenAI Chat | Kilo Code |
 | `setup-crush` | `~/.config/crush/crush.json` | OpenAI Chat | Crush (charmbracelet) |
 | `setup-dsh` | `~/.dsh/cordis.patch.yml` (+ `settings.yaml` for older releases), key in `~/.dsh/.env` (`$DSH_HOME` when set) | OpenAI Chat | DeepSeek Harness (#995) |
-| `setup-mimo` | `~/.config/mimocode/config.json` (`$MIMOCODE_HOME/config` when set) | OpenAI Chat | MiMo Code: `provider.freellmapi` (`npm: @ai-sdk/openai-compatible`, `options.baseURL` = `/v1`, `options.apiKey` = `{env:FREELLMAPI_API_KEY}`, per-model `limit.context`/`limit.output`) and `model: freellmapi/<id>` (#1003) |
+| `setup-mimo` | `~/.config/mimocode/config.json` (`$MIMOCODE_HOME/config` when set) | OpenAI Chat | MiMo Code: `provider.freellmapi` (`npm: @ai-sdk/openai-compatible`, `options.baseURL` = `/v1`, `options.apiKey` = `{env:OPENLLM_API_KEY}`, per-model `limit.context`/`limit.output`) and `model: freellmapi/<id>` (#1003) |
 | `setup-atomcode` | `~/.atomcode/config.toml` | OpenAI Chat | `default_model=freellmapi` + `[provider_accounts.freellmapi]` + `[models.freellmapi]`; preserves unrelated configuration |
 | `setup-openclaw` | `~/.openclaw/openclaw.json` + key in `~/.openclaw/.env` | OpenAI Chat | OpenClaw |
 | `setup-hermes` | `~/.hermes/config.yaml` + `~/.hermes/.env` (`%LOCALAPPDATA%\hermes` on Windows) | OpenAI Chat | Hermes Agent |
@@ -48,8 +48,8 @@ Every generator (`cli/src/tools.ts`) fetches the live catalog, resolves `--model
 ## Zero-persistence launchers
 
 ```bash
-npx freellmapi launch            # runs `claude` with ANTHROPIC_BASE_URL/AUTH_TOKEN/MODEL in its env
-npx freellmapi launch-codex      # runs `codex -c model_provider="freellmapi" ...` with FREELLMAPI_API_KEY in its env
+npx openllm launch            # runs `claude` with ANTHROPIC_BASE_URL/AUTH_TOKEN/MODEL in its env
+npx openllm launch-codex      # runs `codex -c model_provider="freellmapi" ...` with OPENLLM_API_KEY in its env
 ```
 
 These do not write config files; the key and model go only into the child process (env vars, plus `-c` overrides for Codex). Useful for ephemeral or shared machines.
@@ -57,7 +57,7 @@ These do not write config files; the key and model go only into the child proces
 ## `freellmapi doctor`
 
 ```bash
-npx freellmapi doctor
+npx openllm doctor
 ```
 
 Proves a client's requests reach this gateway: for `claude` and `codex` it resolves the base URL each tool will really use (environment over config file) and probes that URL's `/livez`. It exits non-zero when a tool is not routed here.

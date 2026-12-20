@@ -212,7 +212,7 @@ interface DumpHeader {
 
 function renderHeader(db: Db, tables: string[], createdAt: string): string {
   return [
-    '-- freellmapi database backup',
+    '-- openllm database backup',
     `-- format: ${DUMP_FORMAT}`,
     `-- created: ${createdAt}`,
     `-- schema: ${schemaVersion(db)}`,
@@ -234,7 +234,7 @@ function parseHeader(sql: string): DumpHeader {
   const keyFingerprint = readHeaderField(sql, 'key-fingerprint');
   const tablesLine = readHeaderField(sql, 'tables');
   if (!Number.isInteger(format) || schema === null || keyFingerprint === null) {
-    throw httpError('This file is not a freellmapi backup (its header is missing or damaged).', 400);
+    throw httpError('This file is not an OpenLLM backup (its header is missing or damaged).', 400);
   }
   return {
     format,
@@ -296,6 +296,12 @@ export function createBackup(
   db: Db,
   opts: { tables?: string[]; source?: BackupSource; backupPath?: string } = {},
 ): BackupMeta {
+  if (db.dialect === 'postgres') {
+    throw httpError(
+      'Local SQL backup files are only available with SQLite storage. On PostgreSQL, use the backup feature of your database provider.',
+      400,
+    );
+  }
   const available = listTables(db);
   const requested = (opts.tables ?? []).filter((t) => available.includes(t));
   const isFull = requested.length === 0;
@@ -493,6 +499,12 @@ export interface RestoreResult {
 }
 
 export function restoreBackup(db: Db, id: number): RestoreResult {
+  if (db.dialect === 'postgres') {
+    throw httpError(
+      'Restoring a local SQLite backup file is not supported while the server uses PostgreSQL. Use the backup feature of your database provider.',
+      400,
+    );
+  }
   const row = readBackupRecord(db, id);
   const filePath = backupFilePath(db, row);
   if (!fs.existsSync(filePath)) {
@@ -623,6 +635,7 @@ export function startBackupScheduler(scheduler: Scheduler): () => void {
   let lastRunDay: string | null = getSetting(LAST_RUN_SETTING) ?? null;
 
   const tick = (): void => {
+    if (getDb().dialect === 'postgres') return;
     const schedule = readBackupSchedule();
     if (!schedule.enabled) return;
 

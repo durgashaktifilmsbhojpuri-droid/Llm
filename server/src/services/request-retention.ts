@@ -165,10 +165,10 @@ export function pruneQuotaObservations(
     const cutoff = toSqliteTimestamp(new Date(nowMs - retentionDays * DAY_MS));
     const byAge = db.prepare(`
       DELETE FROM provider_quota_observations
-      WHERE rowid IN (
-        SELECT rowid FROM provider_quota_observations
+      WHERE id IN (
+        SELECT id FROM provider_quota_observations
         WHERE created_at < ?
-        ORDER BY created_at ASC
+        ORDER BY created_at ASC, id ASC
         LIMIT ?
       )
     `);
@@ -183,10 +183,10 @@ export function pruneQuotaObservations(
   if (maxRows > 0) {
     const byCount = db.prepare(`
       DELETE FROM provider_quota_observations
-      WHERE rowid IN (
-        SELECT rowid
+      WHERE id IN (
+        SELECT id
         FROM provider_quota_observations
-        ORDER BY created_at DESC, rowid DESC
+        ORDER BY created_at DESC, id DESC
         LIMIT ? OFFSET ?
       )
     `);

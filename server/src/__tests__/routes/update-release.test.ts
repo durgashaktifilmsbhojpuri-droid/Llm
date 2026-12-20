@@ -43,7 +43,7 @@ function response(body: unknown, status = 200): Response {
 function releaseBody(overrides: Record<string, unknown> = {}) {
   return {
     tag_name: 'v0.7.0',
-    name: 'FreeLLMAPI v0.7.0',
+    name: 'OpenLLM v0.7.0',
     body: '## What changed\n- Routing fixes',
     html_url: `${RELEASES_PAGE}/tag/v0.7.0`,
     published_at: '2026-08-08T09:30:00Z',

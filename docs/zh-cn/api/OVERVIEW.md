@@ -2,7 +2,7 @@
 
 # API 域 —— 概览与文件索引
 
-本域记录 FreeLLMAPI 的 OpenAI 兼容 HTTP 接口，以及 Anthropic/Gemini 兼容适配层。根目录的 [`README.md`](../README.md) 和 [`OVERVIEW.md`](../OVERVIEW.md) 把它索引为网关的对外契约。
+本域记录 OpenLLM 的 OpenAI 兼容 HTTP 接口，以及 Anthropic/Gemini 兼容适配层。根目录的 [`README.md`](../README.md) 和 [`OVERVIEW.md`](../OVERVIEW.md) 把它索引为网关的对外契约。
 
 ## 文件索引
 
