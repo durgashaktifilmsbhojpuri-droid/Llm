@@ -464,6 +464,19 @@ export function isModelScopedOverloadError(err: any): boolean {
     && MODEL_SCOPED_OVERLOAD.test((err?.message ?? '').toLowerCase());
 }
 
+// Multi-model gateways (Kilo's anonymous free tier and similar aggregators)
+// route each request to a different upstream model behind one entrance. A
+// 5xx or DEGRADED 400 for ONE of those models says nothing about the gateway's
+// sibling models, so failover must bench that route and try another model on
+// the same platform instead of ruling the whole platform out for the request.
+const MODEL_SCOPED_GATEWAY_PLATFORMS = new Set(['kilo']);
+
+export function isModelScopedGatewayError(platform: string, err: any): boolean {
+  if (!MODEL_SCOPED_GATEWAY_PLATFORMS.has(platform)) return false;
+  if (isProviderDegradedError(err)) return true;
+  return typeof err?.status === 'number' && err.status >= 500;
+}
+
 // #788: provider-level failures — 5xx, timeouts, transport/network errors, a
 // degraded deployment — are symptoms of the PROVIDER being sick, not of this
 // particular key. Retrying the same provider with a sibling key would fail

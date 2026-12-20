@@ -12,6 +12,7 @@ import { initDb } from '../../db/index.js';
 import {
   isProviderBadRequestError,
   isProviderDegradedError,
+  isModelScopedGatewayError,
   isRetryableError,
 } from '../../lib/error-classify.js';
 import { classifyAttemptError, exhaustedRetryError } from '../../lib/fallback-loop.js';
@@ -58,6 +59,37 @@ describe('degraded 400 classification', () => {
   it('shows up as upstream_error in the attempt trail', () => {
     expect(classifyAttemptError(nimDegraded400())).toBe('upstream_error');
     expect(classifyAttemptError(plainBadRequest400())).toBe('provider_bad_request');
+  });
+});
+
+describe('gateway-wrapped model degradation (Kilo free tier)', () => {
+  function kiloDegraded400(): Error & { status?: number } {
+    const err = new Error(
+      "Kilo Gateway API error 400: Provider returned error: Function id '948fe171': DEGRADED function cannot be invoked",
+    ) as Error & { status?: number };
+    err.status = 400;
+    return err;
+  }
+
+  it('recognises the nested DEGRADED detail as a retryable upstream failure', () => {
+    expect(isProviderDegradedError(kiloDegraded400())).toBe(true);
+    expect(isProviderBadRequestError(kiloDegraded400())).toBe(false);
+    expect(classifyAttemptError(kiloDegraded400())).toBe('upstream_error');
+  });
+
+  it('scopes Kilo model failures to the model, not the whole gateway', () => {
+    expect(isModelScopedGatewayError('kilo', kiloDegraded400())).toBe(true);
+    expect(isModelScopedGatewayError('kilo', Object.assign(new Error('Kilo Gateway API error 503: The stealth model could not complete the request.'), { status: 503 }))).toBe(true);
+    expect(isModelScopedGatewayError('kilo', Object.assign(new Error('Kilo Gateway API error 429: Too Many Requests'), { status: 429 }))).toBe(false);
+    // Single-provider platforms keep the existing platform-wide health rule.
+    expect(isModelScopedGatewayError('ovh', kiloDegraded400())).toBe(false);
+  });
+
+  it('renders 503 provider_degraded when the degraded Kilo model was the last error', () => {
+    const body = exhaustedRetryError(kiloDegraded400(), 1);
+    expect(body.status).toBe(503);
+    expect(body.code).toBe('provider_degraded');
+    expect(body.message).toContain('DEGRADED');
   });
 });
 

@@ -863,6 +863,38 @@ describe('runFallbackLoop: a provider-level failure skips the whole platform (#7
     expect(state.skipPlatforms.has('alpha')).toBe(true);
   });
 
+  it('keeps Kilo sibling models available after one model reports DEGRADED', async () => {
+    const state = newFallbackState();
+    const candidates = [
+      { platform: 'kilo', modelId: 'broken-model', modelDbId: 788_101, keyId: 78_811 },
+      { platform: 'kilo', modelId: 'working-model', modelDbId: 788_102, keyId: 78_811 },
+      { platform: 'ovh', modelId: 'other-provider', modelDbId: 788_103, keyId: 78_812 },
+    ];
+    const route = () => {
+      const pick = candidates.find(c =>
+        !state.skipPlatforms.has(c.platform)
+        && !state.skipModels.has(c.modelDbId)
+        && !state.skipKeys.has(`${c.platform}:${c.modelId}:${c.keyId}`));
+      if (!pick) throw Object.assign(new Error('all candidates exhausted'), { status: 429, diagnostics: [] });
+      return fakeRoute(pick);
+    };
+    const dispatch = vi.fn()
+      .mockRejectedValueOnce(Object.assign(
+        new Error("Kilo Gateway API error 400: Provider returned error: Function id 'x': DEGRADED function cannot be invoked"),
+        { status: 400 },
+      ))
+      .mockResolvedValueOnce('done');
+
+    await runFallbackLoop(hooksSkeleton({ maxRetries: 20, state, route, dispatch }));
+
+    expect(dispatch).toHaveBeenCalledTimes(2);
+    const second = dispatch.mock.calls[1][0] as RouteResult;
+    expect(second.platform).toBe('kilo');
+    expect(second.modelId).toBe('working-model');
+    expect(state.skipModels.has(788_101)).toBe(true);
+    expect(state.skipPlatforms.has('kilo')).toBe(false);
+  });
+
   it('skips sibling keys of an overloaded model but still tries a sibling model', async () => {
     const state = newFallbackState();
     const dispatch = vi.fn()

@@ -360,17 +360,45 @@ export class OpenAICompatProvider extends BaseProvider {
     return retry;
   }
 
+  /** Pull the useful sentence out of a gateway-wrapped upstream error. Kilo
+   * returns {"error":{"message":"Provider returned error","metadata":{"raw":
+   * "{\"detail\":\"Function id '...': DEGRADED function cannot be invoked\"}"}}}:
+   * the top-level message alone hides the real cause from logs and the error
+   * classifier. Parse the nested raw JSON (or JSON-RPC style error.message)
+   * and fall back to the raw text when it is plain prose. */
+  private static nestedErrorDetail(raw: unknown): string {
+    if (typeof raw !== 'string') return '';
+    const text = raw.trim();
+    if (!text) return '';
+    try {
+      const parsed = JSON.parse(text) as { detail?: unknown; message?: unknown; title?: unknown; error?: { message?: unknown } };
+      for (const value of [parsed?.detail, parsed?.error?.message, parsed?.message, parsed?.title]) {
+        if (typeof value === 'string' && value.trim()) return value.trim();
+      }
+    } catch { /* raw is not JSON — keep it as plain text */ }
+    return text;
+  }
+
   /** Extract the useful text from an upstream error body. Most providers put it
    * at error.message, but NVIDIA NIM answers RFC7807-style ({"title": ...,
    * "detail": "Function id '...': DEGRADED function cannot be invoked"}) — the
    * old error.message-only read collapsed that to "Bad Request", so neither the
    * logs nor the error classifier could ever see the DEGRADED marker (#522). */
   private upstreamErrorText(errBody: unknown, res: Response): string {
-    const e = errBody as { error?: { message?: unknown }; detail?: unknown; title?: unknown };
-    if (typeof e?.error?.message === 'string' && e.error.message) return e.error.message;
-    if (typeof e?.detail === 'string' && e.detail) return e.detail;
-    if (typeof e?.title === 'string' && e.title) return e.title;
-    return res.statusText;
+    const e = errBody as {
+      error?: { message?: unknown; metadata?: { raw?: unknown } };
+      detail?: unknown;
+      title?: unknown;
+    };
+    let text = '';
+    if (typeof e?.error?.message === 'string' && e.error.message) text = e.error.message;
+    else if (typeof e?.detail === 'string' && e.detail) text = e.detail;
+    else if (typeof e?.title === 'string' && e.title) text = e.title;
+    const detail = OpenAICompatProvider.nestedErrorDetail(e?.error?.metadata?.raw);
+    if (detail && !text.toLowerCase().includes(detail.toLowerCase())) {
+      text = text ? `${text}: ${detail}` : detail;
+    }
+    return text ? text.slice(0, 500) : res.statusText;
   }
 
   /** Anonymous access sends NO Authorization header: keyless providers

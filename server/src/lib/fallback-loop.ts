@@ -63,6 +63,7 @@ import {
   isProviderDegradedError,
   isProviderLevelError,
   isModelScopedOverloadError,
+  isModelScopedGatewayError,
   isProviderMomentFailure,
   isContextTooLargeError,
   isTimeoutErrorText,
@@ -580,7 +581,8 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   // A 403 that is really the ACCOUNT (an empty wallet worded as a 403, a
   // suspended plan) is not the model's tier: a sibling key is another account
   // and may serve this model, so it must not rule the model out (#2271).
-  if (isModelNotFoundError(err) || (isModelAccessForbiddenError(err) && !isKeyScopedFailure(err)) || isContextTooLargeError(err) || isModelScopedOverloadError(err) || err?.skipModelForRequest === true) {
+  const modelScopedGatewayFailure = isModelScopedGatewayError(route.platform, err);
+  if (isModelNotFoundError(err) || (isModelAccessForbiddenError(err) && !isKeyScopedFailure(err)) || isContextTooLargeError(err) || isModelScopedOverloadError(err) || modelScopedGatewayFailure || err?.skipModelForRequest === true) {
     state.skipModels.add(route.modelDbId);
   }
   // A stale CATALOG (not a single dead model) answers model-not-found on every
@@ -639,7 +641,7 @@ export function recordRetryableFailure(route: RouteResult, err: any, state: Fall
   // 'custom' (#651), so one relay's 5xx/timeout must not rule out different
   // endpoints for the rest of the request. Their failure isolation stays
   // key-scoped (state.skipKeys and benchKey).
-  if (isProviderLevelError(err) && route.platform !== 'custom') {
+  if (isProviderLevelError(err) && route.platform !== 'custom' && !modelScopedGatewayFailure) {
     state.skipPlatforms.add(route.platform);
   }
   // 405 Method Not Allowed: the relay's gate refused the POST (login page, WAF,
