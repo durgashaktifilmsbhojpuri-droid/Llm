@@ -1,2 +1,0 @@
-ALTER TABLE "ai_observations" ADD COLUMN "exclude_from_metrics" boolean DEFAULT false NOT NULL;--> statement-breakpoint
-ALTER TABLE "ai_prompts" ADD COLUMN "exclude_from_metrics" boolean DEFAULT false NOT NULL;

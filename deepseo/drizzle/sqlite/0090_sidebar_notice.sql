@@ -1,1 +1,0 @@
-ALTER TABLE `user_onboarding_answers` ADD `sidebar_notice_dismissed_at` text;

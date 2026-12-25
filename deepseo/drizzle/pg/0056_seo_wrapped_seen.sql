@@ -1,1 +1,0 @@
-ALTER TABLE "user_onboarding_answers" ADD COLUMN "seo_wrapped_seen_at" text;

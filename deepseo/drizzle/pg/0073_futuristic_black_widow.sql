@@ -1,1 +1,0 @@
-ALTER TABLE "local_rank_trackers" ADD COLUMN "grid_name" text;
