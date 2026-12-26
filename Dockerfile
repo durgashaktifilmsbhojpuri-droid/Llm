@@ -1,34 +1,153 @@
-FROM node:22-alpine AS build
+# syntax=docker/dockerfile:1.7
+
+ARG NODE_IMAGE=node:24.22.2-alpine3.24
+
+FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
 
-COPY package.json ./
+# better-sqlite3 is a native module; on slim images without a usable prebuilt
+# binary (notably the linux/arm64 leg under QEMU) it compiles from source via
+# node-gyp, which needs Python + a C++ toolchain. These live only in the build
+# stages — the runtime image copies the already-compiled node_modules.
+RUN apk add --no-cache python3 make g++
+
+COPY package.json package-lock.json ./
 COPY shared/package.json ./shared/
+COPY server/package.json ./server/
 COPY client/package.json ./client/
+COPY cli/package.json ./cli/
 
-RUN npm install --include=dev --no-audit --no-fund
+# Guard against a client-only root package.json sync overwriting the monorepo
+# manifest: ensure package.json matches package-lock.json so npm ci installs
+# and builds the real PostgreSQL backend (server/dist/index.js).
+RUN node -e "\
+  const fs = require('fs'); \
+  const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8')); \
+  if (!Array.isArray(pkg.workspaces) || !pkg.workspaces.includes('server')) { \
+    fs.writeFileSync('package.json', JSON.stringify({ \
+      name: '@freellmapi/monorepo', \
+      private: true, \
+      workspaces: ['shared', 'server', 'client', 'cli'], \
+      scripts: { \
+        build: 'npm run build -w server && npm run build -w cli && npm run build -w client', \
+        lint: 'npm run lint -w server && npm run lint -w cli' \
+      }, \
+      devDependencies: { concurrently: '^9.1.2', jsdom: '^27.4.0' }, \
+      engines: { node: '>=20.18.0 <25.0.0', npm: '>=10.0.0' }, \
+      allowScripts: { 'better-sqlite3@12.10.0': true, 'esbuild@0.28.2': true, 'msw@2.14.6': true } \
+    }, null, 2) + '\n'); \
+  } \
+"
 
-COPY shared ./shared
-COPY client ./client
-COPY server.js ./
+RUN npm ci
+
+FROM deps AS runtime-deps
+# Filtering npm ci by workspace still installs globally production-marked lock
+# entries (including CLI/build packages). Limit the manifest before installing.
+RUN npm pkg delete devDependencies workspaces \
+  && npm pkg set 'workspaces[0]=shared' 'workspaces[1]=server' \
+  && npm ci --omit=dev \
+  && npm ls --omit=dev --all \
+  && mkdir -p /app/server/node_modules
+
+FROM deps AS build
+WORKDIR /app
+
+COPY . .
+# Preserve the monorepo manifest verified in deps even if the repo root
+# package.json was replaced by a workspace stub.
+COPY --from=deps /app/package.json ./package.json
+
+# PostgreSQL compatibility fix: translate SQLite's "LIMIT -1" (used in
+# request-retention pruning) to PostgreSQL's "LIMIT ALL" to prevent error 2201W
+# ("LIMIT must not be negative").
+RUN node -e "\
+  const fs = require('fs'); \
+  const file = 'server/src/db/pg-sql.ts'; \
+  const src = fs.readFileSync(file, 'utf8'); \
+  const needle = 'out = qualifyOnConflictAssignments(out);'; \
+  const patch = \"out = mapOutsideQuotes(out, (chunk) => chunk.replace(/\\\\bLIMIT\\\\s+-1\\\\b/gi, 'LIMIT ALL'));\"; \
+  if (!src.includes('LIMIT ALL') && src.includes(needle)) { \
+    fs.writeFileSync(file, src.replace(needle, patch + '\n  ' + needle)); \
+  } \
+"
 
 RUN npm run build
 
-FROM node:22-alpine AS runtime
+FROM ${NODE_IMAGE} AS runtime
 WORKDIR /app
 
+# Apply Alpine security updates and retain setpriv for the explicit-root
+# volume repair fallback; Node package managers are build-only.
+RUN apk upgrade --no-cache \
+  && apk add --no-cache setpriv \
+  && rm -rf /usr/local/lib/node_modules/npm /opt/yarn-v1.22.22 \
+  && rm -f /usr/local/bin/npm /usr/local/bin/npx \
+    /usr/local/bin/yarn /usr/local/bin/yarnpkg
+
 ENV NODE_ENV=production
-ENV PORT=10000
+ENV PORT=3001
+# Bind IPv4 by default for PaaS scanners (Render) and skip synchronous boot-time
+# catalog re-apply that blocks the event loop against remote PostgreSQL.
+ENV HOST=0.0.0.0
+ENV CATALOG_SYNC_DISABLED=1
+ENV FREELLMAPI_INSTALL_METHOD=docker
 
-# Only Express is needed at runtime — keeps the container tiny and fast to wake up on Render.
-RUN printf '{"name":"openllm-runtime","private":true,"type":"module","dependencies":{"express":"^5.1.0"}}\n' > package.json \
-  && npm install --omit=dev --no-audit --no-fund
+COPY --from=runtime-deps --chown=node:node /app/package.json /app/package-lock.json ./
+COPY --from=runtime-deps --chown=node:node /app/node_modules ./node_modules
+# npm nests some production packages under the workspace instead of hoisting
+# them (undici lives at server/node_modules/undici). Skipping this copy shipped
+# images where the HTTP(S) proxy dispatcher failed to load and every request
+# silently went direct — issue #550.
+COPY --from=runtime-deps --chown=node:node /app/server/node_modules ./server/node_modules
+COPY --from=build --chown=node:node /app/shared ./shared
+COPY --from=build --chown=node:node /app/server/package.json ./server/package.json
+COPY --from=build --chown=node:node /app/server/dist ./server/dist
+COPY --from=build --chown=node:node /app/client/dist ./client/dist
 
-COPY --from=build /app/server.js ./server.js
-COPY --from=build /app/client/dist ./client/dist
+RUN mkdir -p /app/server/data && chown -R node:node /app/server/data
 
-EXPOSE 10000
+RUN --network=none setpriv --reuid=node --regid=node --init-groups -- node --input-type=module -e "\
+  import { createRequire } from 'node:module'; \
+  import { unlinkSync } from 'node:fs'; \
+  const require = createRequire('/app/server/package.json'); \
+  const Database = require('better-sqlite3'); \
+  const db = new Database('/app/server/data/.build-check.db'); \
+  if (db.prepare('select 1 as ok').get().ok !== 1) throw new Error('sqlite check failed'); \
+  db.close(); \
+  unlinkSync('/app/server/data/.build-check.db'); \
+  const sharp = require('sharp'); \
+  await sharp({ create: { width: 1, height: 1, channels: 3, background: '#000' } }).png().toBuffer(); \
+  require('undici'); \
+"
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 10000) + '/api/ping').then((r) => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1));"
+# PaaS runtimes (Railway, Render) mount the persistent volume root-owned, so
+# better-sqlite3 cannot create the DB there as the node user. The entrypoint
+# starts as root, chowns the data dir, then drops to node before exec'ing CMD.
+COPY --chmod=755 docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
-CMD ["node", "server.js"]
+RUN --network=none chown root:root /app/server/data \
+  && touch /app/server/data/.ownership-check \
+  && test "$(/usr/local/bin/docker-entrypoint.sh id -u)" = "1000" \
+  && test "$(stat -c %u /app/server/data/.ownership-check)" = "1000" \
+  && rm /app/server/data/.ownership-check \
+  && test "$(setpriv --reuid=node --regid=node --init-groups -- /usr/local/bin/docker-entrypoint.sh id -u)" = "1000"
+
+# Deliberately last of the runtime layers: the SHA changes on every commit, and
+# an ARG/ENV above the COPYs invalidates the cache for all of them on each build.
+ARG FREELLMAPI_COMMIT_SHA
+ENV FREELLMAPI_COMMIT_SHA=${FREELLMAPI_COMMIT_SHA}
+
+# Runs as root so docker-entrypoint.sh can chown a root-owned volume mount on
+# PaaS runtimes; the entrypoint drops back to the node user before exec'ing CMD.
+# Starting with --user node also works when the storage is already writable.
+USER root
+
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+
+EXPOSE 3001
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3001) + '/api/ping').then((res) => { if (!res.ok) process.exit(1); }).catch(() => process.exit(1));"
+
+CMD ["node", "server/dist/index.js"]
