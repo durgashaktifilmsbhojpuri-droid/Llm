@@ -1,6 +1,7 @@
 import express from 'express'
 import path from 'node:path'
 import fs from 'node:fs'
+import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -32,7 +33,25 @@ let activeProfileId = savedState?.activeProfileId ?? 1
 const conversations = Array.isArray(savedState?.conversations) ? savedState.conversations : []
 const clientProfiles = Array.isArray(savedState?.clientProfiles) ? savedState.clientProfiles : []
 const urlTokens = Array.isArray(savedState?.urlTokens) ? savedState.urlTokens : []
-let unifiedApiKey = savedState?.unifiedApiKey || 'openllm-local-demo-key'
+function generateUnifiedKey() {
+  return 'sk-openllm-' + crypto.randomBytes(20).toString('hex')
+}
+function generateClientProfileKey() {
+  return 'sk-cp-' + crypto.randomBytes(20).toString('hex')
+}
+function maskApiKey(raw) {
+  const s = String(raw || '')
+  return s.length > 14 ? `${s.slice(0, 10)}••••${s.slice(-4)}` : '••••'
+}
+function hashApiKey(raw) {
+  return crypto.createHash('sha256').update(String(raw || '')).digest('hex')
+}
+function safeEqualString(a, b) {
+  const ab = Buffer.from(String(a || ''))
+  const bb = Buffer.from(String(b || ''))
+  return ab.length === bb.length && crypto.timingSafeEqual(ab, bb)
+}
+let unifiedApiKey = savedState?.unifiedApiKey || generateUnifiedKey()
 const modelOverrides = (savedState?.modelOverrides && typeof savedState.modelOverrides === 'object')
   ? savedState.modelOverrides
   : {}
@@ -1113,7 +1132,30 @@ function getCandidateTargets(requestedModel) {
 
 app.post('/v1/chat/completions', async (req, res) => {
   await ensureAllConfiguredModelsSynced()
-  const { messages = [], model = 'auto', stream = false, temperature, top_p, max_tokens } = req.body || {}
+  const authHeader = String(req.headers.authorization || '')
+  const bearerToken = authHeader.toLowerCase().startsWith('bearer ') ? authHeader.slice(7).trim() : ''
+  const xApiKey = String(req.headers['x-api-key'] || '').trim()
+  const suppliedKey = bearerToken || xApiKey
+  let matchedProfile = null
+  if (suppliedKey) {
+    const isUnified = safeEqualString(suppliedKey, unifiedApiKey)
+    if (!isUnified) {
+      const suppliedHash = hashApiKey(suppliedKey)
+      matchedProfile = clientProfiles.find(p => p.enabled !== false && p.keyHash && safeEqualString(p.keyHash, suppliedHash)) || null
+      if (!matchedProfile) {
+        return res.status(401).json({
+          error: {
+            message: 'Invalid or revoked API key.',
+            type: 'invalid_api_key',
+          },
+        })
+      }
+    }
+  }
+  const { messages: rawMessages = [], model = 'auto', stream = false, temperature, top_p, max_tokens } = req.body || {}
+  const messages = (matchedProfile?.systemPrompt)
+    ? [{ role: 'system', content: matchedProfile.systemPrompt }, ...rawMessages]
+    : rawMessages
   const targets = getCandidateTargets(model)
 
   if (targets.length === 0) {
@@ -1429,18 +1471,50 @@ app.delete('/api/conversations/:id', (req, res) => {
 })
 
 // ─── Client Profiles & Backups ───────────────────────────────────────────────
-app.get('/api/client-profiles', (_req, res) => res.json(clientProfiles))
+function sanitizeClientProfile(p) {
+  return {
+    id: p.id,
+    name: p.name,
+    maskedKey: p.maskedKey || '••••',
+    systemPrompt: p.systemPrompt ?? null,
+    enabled: p.enabled !== false,
+  }
+}
+app.get('/api/client-profiles', (_req, res) => res.json(clientProfiles.map(sanitizeClientProfile)))
 app.post('/api/client-profiles', (req, res) => {
-  const p = { id: nextId++, ...req.body }
+  const name = String(req.body?.name || '').trim()
+  if (!name) return res.status(400).json({ error: 'Name is required' })
+  const rawKey = generateClientProfileKey()
+  const p = {
+    id: nextId++,
+    name,
+    maskedKey: maskApiKey(rawKey),
+    keyHash: hashApiKey(rawKey),
+    systemPrompt: req.body?.systemPrompt ? String(req.body.systemPrompt).trim() : null,
+    enabled: true,
+    createdAt: new Date().toISOString(),
+  }
   clientProfiles.push(p)
   persistLocalState()
-  res.status(201).json(p)
+  res.status(201).json({ ...sanitizeClientProfile(p), key: rawKey })
 })
 app.patch('/api/client-profiles/:id', (req, res) => {
   const p = clientProfiles.find(x => x.id === Number(req.params.id))
-  if (p) Object.assign(p, req.body)
+  if (!p) return res.status(404).json({ error: 'Client profile not found' })
+  if (req.body?.name !== undefined) p.name = String(req.body.name).trim() || p.name
+  if (req.body?.systemPrompt !== undefined) p.systemPrompt = req.body.systemPrompt ? String(req.body.systemPrompt).trim() : null
+  if (req.body?.enabled !== undefined) p.enabled = Boolean(req.body.enabled)
   persistLocalState()
-  res.json(p ?? { ok: true })
+  res.json(sanitizeClientProfile(p))
+})
+app.post('/api/client-profiles/:id/rotate', (req, res) => {
+  const p = clientProfiles.find(x => x.id === Number(req.params.id))
+  if (!p) return res.status(404).json({ error: 'Client profile not found' })
+  const rawKey = generateClientProfileKey()
+  p.maskedKey = maskApiKey(rawKey)
+  p.keyHash = hashApiKey(rawKey)
+  persistLocalState()
+  res.json({ ...sanitizeClientProfile(p), key: rawKey })
 })
 app.delete('/api/client-profiles/:id', (req, res) => {
   const idx = clientProfiles.findIndex(x => x.id === Number(req.params.id))
@@ -1460,7 +1534,7 @@ app.delete('/api/backups/:id', (_req, res) => res.status(204).end())
 // ─── Settings / Updates / Premium ────────────────────────────────────────────
 app.get('/api/settings/api-key', (_req, res) => res.json({ apiKey: unifiedApiKey }))
 app.post('/api/settings/api-key/regenerate', (_req, res) => {
-  unifiedApiKey = 'openllm-' + Math.random().toString(36).slice(2, 18)
+  unifiedApiKey = generateUnifiedKey()
   persistLocalState()
   res.json({ apiKey: unifiedApiKey })
 })
