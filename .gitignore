@@ -28,3 +28,7 @@ monetization/
 
 # Personal Claude Code settings (see CONTRIBUTING.md)
 .claude/settings.local.json
+
+# Local runtime metadata state
+.openllm-local-state.json
+

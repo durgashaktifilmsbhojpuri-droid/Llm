@@ -103,14 +103,15 @@ export default function KeysPage() {
                 {t('keys.addKey')}
               </Button>
             )}
-            <SegmentedControl
-              value={tab}
-              onValueChange={setTab}
-              options={KEYS_TABS.map(tb => ({ value: tb.id, label: t(tb.labelKey) }))}
-              ariaLabel={t('keys.pageTitle')}
-              className="w-full sm:w-auto"
-            />
           </>
+        }
+        tabs={
+          <SegmentedControl
+            value={tab}
+            onValueChange={setTab}
+            options={KEYS_TABS.map(tb => ({ value: tb.id, label: t(tb.labelKey) }))}
+            ariaLabel={t('keys.pageTitle')}
+          />
         }
       />
 

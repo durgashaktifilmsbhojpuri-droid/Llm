@@ -58,7 +58,7 @@ The production server serves both the dashboard and API on port `3001`.
 - `cli/` — setup and management CLI
 - `docker-compose.yml`, `Dockerfile` — production deployment
 - `docs/en/` — API, deployment, configuration, and troubleshooting guides
-- `opentex/` — full copy of [BaaRai/ARTEX](https://github.com/BaaRai/ARTEX) (self-hosted autonomous penetration testing platform) with its own `README.md` and `INSTALL.md`
+- `deepseo/` — full copy of [every-app/open-seo](https://github.com/every-app/open-seo) (open-source SEO tool) with complete documentation in [deepseo/DOCUMENTATION.md](deepseo/DOCUMENTATION.md)
 
 ## License and upstream
 

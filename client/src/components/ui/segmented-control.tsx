@@ -23,7 +23,11 @@ export function SegmentedControl<T extends string>({
   className?: string
 }) {
   return (
-    <div role="tablist" aria-label={ariaLabel} className={cn('inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border p-1 [&>button]:shrink-0', className)}>
+    <div
+      role="tablist"
+      aria-label={ariaLabel}
+      className={cn('inline-flex max-w-full gap-1 overflow-x-auto rounded-xl border bg-muted/35 p-1', className)}
+    >
       {options.map(o => (
         <button
           key={o.value}
@@ -31,10 +35,10 @@ export function SegmentedControl<T extends string>({
           role="tab"
           aria-selected={value === o.value}
           onClick={() => onValueChange(o.value)}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors ${
+          className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs transition-colors ${
             value === o.value
-              ? 'bg-foreground text-background font-medium'
-              : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+              ? 'bg-foreground text-background font-medium shadow-xs'
+              : 'text-muted-foreground hover:text-foreground hover:bg-muted/80'
           }`}
         >
           {o.label}

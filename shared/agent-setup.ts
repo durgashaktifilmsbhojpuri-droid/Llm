@@ -1,16 +1,26 @@
-// The renderer can select a catalog entry. The desktop process owns credentials,
-// destination paths and terminal commands.
-export const terminalAgents = ['codex', 'goose', 'kilo', 'crush', 'mimo'] as const;
-export type TerminalAgent = typeof terminalAgents[number];
-export function isTerminalAgent(id: string): id is TerminalAgent {
-  return terminalAgents.some(agent => agent === id);
+// Reconstructed shared agent-setup helpers & types for client compilation.
+
+export type SetupError = 'gateway' | 'catalog' | 'config' | 'permission' | 'missing' | 'terminal'
+
+export interface SetupFile {
+  path: string
+  backupPath?: string
 }
 
-export interface SetupFile { path: string; changed?: boolean; backupPath?: string }
-export type SetupError = 'gateway' | 'catalog' | 'permission' | 'config' | 'missing' | 'terminal';
-export type SetupResult = { ok: true; files: SetupFile[] } | { ok: false; error: SetupError };
+export interface AgentSetupResult {
+  ok: boolean
+  files?: SetupFile[]
+  error?: SetupError
+}
+
 export interface AgentSetupBridge {
-  details(id: string): Promise<SetupResult>;
-  connect(id: string): Promise<SetupResult>;
-  launch(id: string): Promise<SetupResult>;
+  details: (id: string) => Promise<AgentSetupResult>
+  connect: (id: string) => Promise<AgentSetupResult>
+  launch: (id: string) => Promise<AgentSetupResult>
+}
+
+const TERMINAL_AGENTS = new Set(['claude', 'codex', 'aider', 'opencode', 'goose', 'reasonix'])
+
+export function isTerminalAgent(id: string): boolean {
+  return TERMINAL_AGENTS.has(id)
 }

@@ -414,7 +414,7 @@ export default function FallbackPage() {
         title={t('models.title')}
         description={t('strategies.description')}
         divider={false}
-        actions={<ModelsTabs />}
+        tabs={<ModelsTabs />}
       />
 
       <div className="space-y-6">
